@@ -123,6 +123,15 @@ export function SegmentedControl<T extends string>({ label, value, onChange, opt
       aria-label={label}
       className={cn("segments", className)}
       value={value}
+      // Radix defers arrow-key focus until the next task. A fast keyup can
+      // clear its key flag before focus moves, leaving selection behind.
+      onFocus={(event) => {
+        const item = event.target;
+        if (event.currentTarget.contains(event.relatedTarget) &&
+            item.matches('[role="radio"][aria-checked="false"]:focus-visible')) {
+          item.click();
+        }
+      }}
       onValueChange={(next) => {
         const selected = options.find((option) => option.value === next);
         if (selected) onChange(selected.value);

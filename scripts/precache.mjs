@@ -14,6 +14,16 @@ const { count, size, warnings } = await generateSW({
   // Every query string uses the same static document, including Next's _rsc.
   ignoreURLParametersMatching: [/.*/],
   navigateFallback: "/404.html",
+  // Next checks the canonical URL with HEAD before prefetching route data.
+  // Workbox precache routes only match GET; answer from the same cached page.
+  runtimeCaching: [{
+    method: "HEAD",
+    urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.endsWith("/"),
+    handler: async ({ url, request }) => {
+      const page = await caches.match(new URL("index.html", url), { ignoreSearch: true });
+      return page ? new Response(null, { status: page.status, headers: page.headers }) : fetch(request);
+    },
+  }],
   // Cache both forms for direct offline launches from an unnormalized URL.
   manifestTransforms: [
     async (entries) => ({

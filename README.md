@@ -1,1 +1,25 @@
-# layerly
+# Layerly
+
+A local fragrance wardrobe, wear journal and layering guide. No account, API keys, server database or sample records.
+
+## Run the offline build
+
+Use Node.js 22.14+ and npm:
+
+```sh
+npm ci
+npm run build
+npm start -- --listen 4137
+```
+
+Open `http://localhost:4137` online once. Allow the service worker to finish caching the app, then reload offline. You can also install it from your browser’s app or home-screen menu. For hosting, serve the **contents** of `out/` at the root of an HTTPS origin with directory indexes enabled. Opening HTML files directly won’t work. `npm run dev` is for development and doesn’t register the offline worker.
+
+## Keep your wardrobe
+
+Bottles, WebP photos, wear logs and saved recipes live in this browser’s IndexedDB. The browser decides whether to grant persistent storage. Clearing site data, switching origins or using another browser can leave you with an empty wardrobe.
+
+Use **Settings → Export Backup** regularly. Keep the plain JSON file private; it includes photos and notes. **Import / Merge** validates the backup and adds only missing IDs. It never overwrites existing records or repeats stock deductions. **Reset Data** permanently clears all wardrobe records after confirmation, keeping appearance preferences and offline files.
+
+## Checks
+
+Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`. The build runs Next.js static export followed by Workbox precaching.
