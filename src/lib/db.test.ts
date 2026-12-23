@@ -20,7 +20,7 @@ import {
   type LayeringComboInput,
   type WearLogInput,
 } from "./schemas";
-import { initializeStorage, isStoragePersisted } from "./storage";
+import { initializeStorage, isStoragePersisted, storageStatus } from "./storage";
 
 const bottle: FragranceInput = {
   name: "Aventus",
@@ -234,4 +234,16 @@ it("checks persistence before asking, deduplicates startup and tolerates denied 
   vi.stubGlobal("navigator", undefined);
   expect(await isStoragePersisted()).toBe(false);
   expect(await initializeStorage()).toBe(false);
+});
+
+it("reports site usage independently of persistence and tolerates missing estimates", async () => {
+  const estimate = vi.fn().mockResolvedValue({ usage: 1024, quota: 65536 });
+  const persisted = vi.fn().mockResolvedValue(false);
+  vi.stubGlobal("navigator", { storage: { persisted, estimate } });
+  expect(await storageStatus()).toEqual({ persisted: false, usage: 1024, quota: 65536 });
+  persisted.mockResolvedValue(true);
+  estimate.mockRejectedValue(new Error("blocked"));
+  expect(await storageStatus()).toEqual({ persisted: true, usage: undefined, quota: undefined });
+  vi.stubGlobal("navigator", {});
+  expect(await storageStatus()).toEqual({ persisted: false, usage: undefined, quota: undefined });
 });

@@ -28,7 +28,7 @@ export function AppearanceControls() {
           value={grayscale ? "grayscale" : "natural"}
           onChange={(value) => setGrayscale(value === "grayscale")}
           options={[
-            { label: "Grayscale", value: "grayscale" },
+            { label: "Monochrome", value: "grayscale" },
             { label: "Natural", value: "natural" },
           ]}
         />

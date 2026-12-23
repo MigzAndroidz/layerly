@@ -27,3 +27,14 @@ export function initializeStorage(): Promise<boolean> {
   });
   return opening;
 }
+
+export async function storageStatus() {
+  // Wait for any startup permission request before reporting its result.
+  const persisted = await (opening ?? isStoragePersisted());
+  try {
+    const estimate = await globalThis.navigator?.storage?.estimate?.();
+    return { persisted, usage: estimate?.usage, quota: estimate?.quota };
+  } catch {
+    return { persisted, usage: undefined, quota: undefined };
+  }
+}
