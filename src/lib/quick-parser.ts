@@ -29,7 +29,7 @@ function readTags(text: string) {
     .replace(/\b(night out|casual|office|work|date|formal|gym)\b/g, (word) => {
       if (word === "night out") tags.occasion = "night_out";
       else if (word === "work") tags.occasion = "office";
-      else tags.occasion = word;
+      else if (word === "casual" || word === "date" || word === "formal" || word === "gym") tags.occasion = word;
       return word === "night out" ? "night" : " ";
     })
     .replace(/\b(sotd|sotn|morning|day|afternoon|tonight|night|evening)\b/g, (word) => {
@@ -61,11 +61,11 @@ function matchBottles(text: string, bottles: readonly Bottle[]) {
       if (label.length > longest) exact.length = 0;
       longest = label.length;
       tags = context.tags;
-      if (!exact.includes(bottle.id)) exact.push(bottle.id);
+      if (exact.at(-1) !== bottle.id) exact.push(bottle.id);
     }
     // A fragment must start at a word boundary. Never guess from "4 sprays"
     // alone, even if there's only one bottle in the wardrobe.
-    if (fallback.rest.length >= 2 && ` ${brand} ${name} ${concentration}`.includes(` ${fallback.rest}`)) {
+    if (fallback.rest.length >= 2 && ` ${brand} ${name}`.includes(` ${fallback.rest}`)) {
       partial.push(bottle.id);
     }
   }
@@ -82,7 +82,7 @@ export function parseQuickLog(input: string, bottles: readonly Bottle[]): QuickL
     .replace(/(?:^|\s|,)([+-]?\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)\s*(sprays?|spritz(?:es)?|x|hours?|hrs?|h|stars?|\/\s*5)\b/g,
       (_, amount: string, unit: string) => {
         const value = counts.includes(amount) ? counts.indexOf(amount) : Number(amount);
-        if (/^(h|hr|hour)/.test(unit)) {
+        if (unit.startsWith("h")) {
           if (wearLogEditSchema.shape.longevityHours.safeParse(value).success) draft.longevityHours = value;
           else errors.push("Enter 0–168 hours.");
         } else if (unit.startsWith("star") || unit.startsWith("/")) {
