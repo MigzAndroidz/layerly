@@ -25,10 +25,10 @@ function profile(bottle: Fragrance, { weather, occasion }: Context) {
     ...bottle.accords, ...bottle.baseNotes, ...bottle.heartNotes, ...bottle.topNotes,
   ].map((term) => term.trim().toLowerCase()));
   const text = [...terms].join(" ");
-  const fresh = /\b(fresh|green|aquatic|marine|citrus|lemon|lime|bergamot|grapefruit|mint|neroli|aromatic|tea)\b/.test(text);
+  const fresh = /\b(fresh|green|aquatic|marine|citrus|lemon|lime|bergamot|grapefruit|orange|mint|neroli|aromatic|tea)\b/.test(text);
   const soft = /\b(musk|musky|floral|rose|jasmine|powdery|lavender|iris)\b/.test(text);
   const woody = /\b(wood|woods|woody|cedar|cedarwood|sandalwood|vetiver|patchouli)\b/.test(text);
-  const dominant = [];
+  const dominant: string[] = [];
   if (/\b(sweet|gourmand|vanilla|tonka|honey|caramel|praline|sugar)\b/.test(text)) dominant.push("sweet");
   if (/\b(oud|oudh|agarwood)\b/.test(text)) dominant.push("oud");
   if (/\b(ambroxan|ambrox|ambroxide)\b/.test(text)) dominant.push("ambroxan");
@@ -36,10 +36,11 @@ function profile(bottle: Fragrance, { weather, occasion }: Context) {
   // The schema lists concentrations from mist through oil.
   const strength = CONCENTRATIONS.indexOf(bottle.concentration);
   const dense = rich || strength >= CONCENTRATIONS.indexOf("Parfum");
+  const light = !dense && strength <= CONCENTRATIONS.indexOf("EDT");
 
   const weatherFit = {
-    hot_humid: (fresh ? 10 : 0) - (dense ? 10 : 0),
-    hot_dry: (fresh ? 8 : 0) - (dense ? 5 : 0),
+    hot_humid: (fresh ? 10 : light ? 5 : 0) - (dense ? 10 : 0),
+    hot_dry: (fresh ? 8 : light ? 4 : 0) - (dense ? 5 : 0),
     warm: fresh || soft ? 6 : 0,
     mild: soft || woody ? 6 : 0,
     cool: rich || woody ? 8 : 0,
@@ -52,7 +53,7 @@ function profile(bottle: Fragrance, { weather, occasion }: Context) {
     gym: dense ? -10 : fresh ? 9 : 0,
     date: rich || soft || woody ? 8 : 0,
     formal: woody || soft ? 8 : 0,
-    night_out: dense ? 9 : 0,
+    night_out: dense ? 9 : light ? 0 : 4,
   }[occasion];
   const seasonFit = bottle.seasons.some((season) => seasons[weather].includes(season)) ? 4 : 0;
   const fit = weatherFit + occasionFit + seasonFit;
@@ -77,6 +78,9 @@ function connection(base: Profile, accent: Profile) {
   }
   if (base.soft && accent.fresh) {
     return { points: 9, reason: "A bright finish keeps the softer notes airy." };
+  }
+  if (base.strength > accent.strength) {
+    return { points: 0, reason: `The lighter ${accent.bottle.concentration} opens above the ${base.bottle.concentration}.` };
   }
   return { points: 0, reason: "Separate pulse points let both scents develop." };
 }
@@ -109,13 +113,15 @@ function rank(layers: Profile[], context: Context) {
 
 function recipe({ layers, warnings, score }: ReturnType<typeof rank>, context: Context) {
   const lightTouch = restrained(context) || warnings.length > 0;
+  const baseAdvice = context.weather === "hot_humid" ? "Keep it light in humid air." :
+    lightTouch ? "Keep the base close to the skin." : "It anchors the layers that follow.";
   const sprayMap = layers.map(({ bottle, strength }, index) => {
     const last = index === layers.length - 1;
     const sprays = last && !lightTouch && strength <= CONCENTRATIONS.indexOf("EDT") ? 2 : 1;
     const placement = index === 0 ? "Nape of neck" : !last ? "Left inner elbow" :
       sprays === 2 ? "Both wrists" : "Right inner wrist";
     const rationale = index === 0
-      ? `Let this ${bottle.concentration} settle first. ${lightTouch ? "Keep the base close to the skin." : "It anchors the layers that follow."}`
+      ? `Let this ${bottle.concentration} settle first. ${baseAdvice}`
       : connection(layers[index - 1], layers[index]).reason;
     return { fragranceId: bottle.id, order: index + 1, sprays, placement, rationale };
   });

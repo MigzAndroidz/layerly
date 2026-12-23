@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import "fake-indexeddb/auto";
+import { afterAll, describe, expect, it } from "vitest";
+import { createLayeringCombo, db, deleteLayeringCombo } from "./db";
 import { recommendLayers } from "./layering-engine";
 import {
   CONCENTRATIONS, OCCASIONS, WEATHER, fragranceInputSchema, layeringComboInputSchema,
@@ -23,6 +25,8 @@ const flower = bottle(2, { heartNotes: ["Iris"] });
 const citrus = bottle(3, { topNotes: ["Bergamot"], concentration: "EDT" });
 const ids = (combo: LayeringComboInput) => combo.sprayMap.map((step) => step.fragranceId);
 
+afterAll(() => db.delete());
+
 describe("recommendLayers", () => {
   it("requires at least two distinct bottles with stock", () => {
     expect(recommendLayers([], humid)).toEqual([]);
@@ -36,7 +40,7 @@ describe("recommendLayers", () => {
     const matches = recommendLayers(wardrobe, evening);
     expect(matches).toEqual(recommendLayers([wood, flower, citrus], evening));
     expect(matches.map(ids)).toHaveLength(4);
-    expect(new Set(matches.map((combo) => ids(combo).join()))).toHaveLength(4);
+    expect(new Set(matches.map((combo) => ids(combo).join())).size).toBe(4);
     const trio = matches.find((combo) => combo.sprayMap.length === 3)!;
     expect(ids(trio)).toEqual([wood.id, flower.id, citrus.id]);
     expect(trio.sprayMap).toMatchObject([
@@ -103,5 +107,26 @@ describe("recommendLayers", () => {
         }
       }
     }
+  });
+
+  it("keeps ranked suggestions bounded and context-aware for large wardrobes", () => {
+    const collection = Array.from({ length: 100 }, (_, n) => bottle(n, { concentration: "Parfum" }));
+    const bright = bottle(101, { concentration: "EDC", accords: ["Citrus"] });
+    const matches = recommendLayers([...collection, bright], humid);
+    expect(matches).toHaveLength(8);
+    expect(ids(matches[0])).toContain(bright.id);
+    expect(matches.every((match, i) => !i || match.score <= matches[i - 1].score)).toBe(true);
+  });
+
+  it("saves and removes a complete clash recipe without consuming stock", async () => {
+    const wardrobe = [wood, bottle(4, { baseNotes: ["Oud"] }), citrus];
+    await db.fragrances.bulkAdd(wardrobe);
+    const trio = recommendLayers(await db.fragrances.toArray(), humid).find((recipe) => recipe.sprayMap.length === 3)!;
+    expect(trio.warnings).toHaveLength(1);
+    const saved = await createLayeringCombo(trio);
+    expect(await db.layering_combos.get(saved.id)).toMatchObject({ ...trio, fragranceIds: ids(trio) });
+    await deleteLayeringCombo(saved.id);
+    expect(await db.layering_combos.count()).toBe(0);
+    expect(await db.fragrances.bulkGet(wardrobe.map((item) => item.id))).toEqual(wardrobe);
   });
 });
