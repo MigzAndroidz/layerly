@@ -1,0 +1,237 @@
+import "fake-indexeddb/auto";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { exportBackup, importBackup, resetData } from "./backup";
+import {
+  addMaturationNote,
+  createFragrance,
+  createLayeringCombo,
+  createWearLog,
+  db,
+  deleteFragrance,
+  deleteLayeringCombo,
+  deleteWearLog,
+  updateFragrance,
+  updateLayeringCombo,
+  updateWearLog,
+} from "./db";
+import {
+  MAX_PHOTO_BYTES,
+  type FragranceInput,
+  type LayeringComboInput,
+  type WearLogInput,
+} from "./schemas";
+import { initializeStorage, isStoragePersisted } from "./storage";
+
+const bottle: FragranceInput = {
+  name: "Aventus",
+  brand: "Creed",
+  concentration: "EDP",
+  volumeMl: 50,
+  topNotes: ["Bergamot"],
+  heartNotes: ["Jasmine"],
+  baseNotes: ["Musk"],
+  seasons: ["summer"],
+  accords: ["fruity"],
+};
+const webp = "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v02aAA=";
+const photo = new Blob([Buffer.from(webp, "base64")], { type: "image/webp" });
+const note = { date: "2026-03-01", text: "Brighter after resting." };
+
+function wear(fragranceId: string): WearLogInput {
+  return {
+    fragranceId, sprays: 4, period: "SOTD", wornAt: "2026-03-02T08:00:00.000Z",
+    weather: "hot_humid", occasion: "casual", rating: 4, longevityHours: 6,
+  };
+}
+
+function recipe(...ids: string[]): LayeringComboInput {
+  return {
+    name: "Evening mist", weather: "cool", occasion: "date", score: 80,
+    warnings: ["Start light."],
+    sprayMap: ids.map((fragranceId, index) => ({
+      fragranceId, order: index + 1, sprays: 1, placement: "Wrist", rationale: "Balance.",
+    })),
+  };
+}
+
+beforeEach(async () => {
+  await resetData();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+afterAll(() => db.delete());
+
+describe("wardrobe", () => {
+  it("clamps stock, preserves omitted fields, and rejects invalid patches", async () => {
+    const row = await createFragrance({ ...bottle, remainingPct: 150, photo });
+    expect(row.remainingPct).toBe(100);
+    expect((await updateFragrance(row.id, { remainingPct: -2 })).remainingPct).toBe(0);
+    const renamed = await updateFragrance(row.id, { name: "Cologne" });
+    expect(renamed).toMatchObject({ name: "Cologne", remainingPct: 0, topNotes: ["Bergamot"] });
+    expect(renamed.photo?.size).toBe(photo.size);
+    await expect(updateFragrance(row.id, { volumeMl: 0 })).rejects.toThrow();
+    await expect(updateFragrance(row.id, { remainingPct: NaN })).rejects.toThrow();
+    expect((await updateFragrance(row.id, { photo: undefined })).photo).toBeUndefined();
+    expect((await db.fragrances.get(row.id))?.volumeMl).toBe(50);
+  });
+
+  it("enforces the 20-note cap even when two writes race", async () => {
+    const maturationNotes = Array.from({ length: 19 }, () => ({ ...note, id: crypto.randomUUID() }));
+    const row = await createFragrance({ ...bottle, maturationNotes });
+    const results = await Promise.allSettled([addMaturationNote(row.id, note), addMaturationNote(row.id, note)]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect((await db.fragrances.get(row.id))?.maturationNotes).toHaveLength(20);
+    await expect(addMaturationNote(row.id, { ...note, date: "2026-02-29" })).rejects.toThrow();
+  });
+
+  it("rejects non-WebP, mislabeled, and oversized photos", async () => {
+    for (const invalid of [
+      new Blob(["not a webp"], { type: "image/webp" }),
+      new Blob([photo], { type: "image/jpeg" }),
+      new Blob([new Uint8Array(MAX_PHOTO_BYTES + 1)], { type: "image/webp" }),
+    ]) {
+      await expect(createFragrance({ ...bottle, photo: invalid })).rejects.toThrow();
+    }
+    expect(await db.fragrances.count()).toBe(0);
+  });
+});
+
+describe("wear history", () => {
+  it("deducts only on opt-in creation, never on edit or deletion", async () => {
+    const { id } = await createFragrance(bottle);
+    await createWearLog(wear(id));
+    expect((await db.fragrances.get(id))?.remainingPct).toBe(100);
+    const log = await createWearLog({ ...wear(id), mlPerSpray: 0.125 });
+    expect(log.deductedMl).toBe(0.5);
+    const updated = await updateWearLog(log.id, { sprays: 5, rating: 3 });
+    expect(updated.deductedMl).toBe(0.5);
+    await expect(updateWearLog(log.id, { fragranceId: crypto.randomUUID() })).rejects.toThrow();
+    await deleteWearLog(log.id);
+    expect((await db.fragrances.get(id))?.remainingPct).toBe(99);
+  });
+
+  it("serializes concurrent deductions, clamps to available stock, and indexes dates", async () => {
+    const { id } = await createFragrance({ ...bottle, remainingPct: 2 });
+    const logs = await Promise.all([
+      createWearLog({ ...wear(id), mlPerSpray: 0.15 }),
+      createWearLog({ ...wear(id), mlPerSpray: 0.12, period: "SOTN", wornAt: "2026-03-02T21:00:00.000Z" }),
+    ]);
+    expect(logs[0].deductedMl + logs[1].deductedMl).toBeCloseTo(1);
+    expect((await db.fragrances.get(id))?.remainingPct).toBe(0);
+    expect((await db.wear_logs.orderBy("wornAt").reverse().first())?.period).toBe("SOTN");
+  });
+
+  it("rejects invalid inputs and rolls back inventory if log creation fails", async () => {
+    const { id } = await createFragrance(bottle);
+    await expect(createWearLog(wear(crypto.randomUUID()))).rejects.toThrow();
+    for (const patch of [{ mlPerSpray: 0.119 }, { mlPerSpray: 0.16 }, { sprays: -1 }, { rating: 6 }]) {
+      await expect(createWearLog({ ...wear(id), ...patch })).rejects.toThrow();
+    }
+    vi.spyOn(db.wear_logs, "add").mockImplementationOnce(() => { throw new Error("write failed"); });
+    await expect(createWearLog({ ...wear(id), mlPerSpray: 0.15 })).rejects.toThrow("write failed");
+    expect((await db.fragrances.get(id))?.remainingPct).toBe(100);
+    expect(await db.wear_logs.count()).toBe(0);
+  });
+});
+
+it("requires 2–3 distinct owned bottles and cascades only linked records", async () => {
+  const [a, b, c, d] = await Promise.all(["A", "B", "C", "D"].map(async (name) =>
+    (await createFragrance({ ...bottle, name })).id));
+  for (const ids of [[a], [a, a], [a, b, c, d], [a, crypto.randomUUID()]]) {
+    await expect(createLayeringCombo(recipe(...ids))).rejects.toThrow();
+  }
+  const saved = await createLayeringCombo(recipe(a, b));
+  const other = await createLayeringCombo(recipe(c, d));
+  const updated = await updateLayeringCombo(saved.id, recipe(c, b, a));
+  expect(updated.fragranceIds).toEqual([c, b, a]);
+  await expect(updateLayeringCombo(saved.id, recipe(c, c))).rejects.toThrow();
+  await createWearLog(wear(a));
+  await createWearLog(wear(d));
+  await deleteFragrance(a);
+  expect(await db.layering_combos.toArray()).toEqual([other]);
+  expect((await db.wear_logs.toArray()).map((log) => log.fragranceId)).toEqual([d]);
+  await deleteLayeringCombo(other.id);
+  expect(await db.layering_combos.count()).toBe(0);
+});
+
+describe("backups", () => {
+  async function seed() {
+    const a = await createFragrance({ ...bottle, photo, isClone: true, inspiredBy: "Original", batchCode: "21" });
+    const b = await createFragrance({ ...bottle, name: "Rain" });
+    await addMaturationNote(a.id, note);
+    await createWearLog({ ...wear(a.id), mlPerSpray: 0.125 });
+    await createLayeringCombo(recipe(a.id, b.id));
+    return { id: a.id, json: await exportBackup() };
+  }
+
+  it("round-trips every table, notes and exact photo bytes without replaying stock changes", async () => {
+    const { id, json } = await seed();
+    await resetData();
+    expect(await importBackup(json)).toEqual({ fragrances: 2, wearLogs: 1, layeringCombos: 1, added: 4, skipped: 0 });
+    const restored = await db.fragrances.get(id);
+    expect(restored?.remainingPct).toBe(99);
+    expect(restored?.photo?.type).toBe("image/webp");
+    expect(await restored?.photo?.arrayBuffer()).toEqual(await photo.arrayBuffer());
+    expect(JSON.parse(await exportBackup())).toEqual({ ...JSON.parse(json), exportedAt: expect.any(String) });
+  });
+
+  it("keeps local edits on conflicts, fills gaps and permits repeated imports", async () => {
+    const { id, json } = await seed();
+    await updateFragrance(id, { name: "My local edit", remainingPct: 80 });
+    await db.wear_logs.clear();
+    expect(await importBackup(json)).toMatchObject({ added: 1, skipped: 3 });
+    expect(await importBackup(json)).toMatchObject({ added: 0, skipped: 4 });
+    expect(await db.fragrances.get(id)).toMatchObject({ name: "My local edit", remainingPct: 80 });
+  });
+
+  it("rejects malformed, duplicate, out-of-range and orphaned data before any write", async () => {
+    const { json } = await seed();
+    const data = JSON.parse(json);
+    const [first, second] = data.fragrances;
+    await resetData();
+    await expect(importBackup("{")).rejects.toThrow();
+    for (const patch of [
+      { version: 2 },
+      { fragrances: [first, first, second] },
+      { fragrances: [first] },
+      { fragrances: [{ ...first, remainingPct: -1 }, second] },
+      { fragrances: [{ ...first, photo: "data:image/webp;base64,YWJj" }, second] },
+      { wear_logs: [{ ...data.wear_logs[0], fragranceId: crypto.randomUUID() }] },
+      { layering_combos: [{ ...data.layering_combos[0], fragranceIds: [first.id, first.id] }] },
+    ]) {
+      await expect(importBackup(JSON.stringify({ ...data, ...patch }))).rejects.toThrow();
+    }
+    expect(await db.fragrances.count()).toBe(0);
+  });
+
+  it("rolls back all tables on a late reset or import failure", async () => {
+    const { json } = await seed();
+    vi.spyOn(db.fragrances, "clear").mockImplementationOnce(() => { throw new Error("reset failed"); });
+    await expect(resetData()).rejects.toThrow("reset failed");
+    expect(await db.wear_logs.count()).toBe(1);
+    expect(await db.layering_combos.count()).toBe(1);
+    await resetData();
+    vi.spyOn(db.layering_combos, "bulkAdd").mockImplementationOnce(() => { throw new Error("quota"); });
+    await expect(importBackup(json)).rejects.toThrow("quota");
+    expect(await db.fragrances.count()).toBe(0);
+    expect(await db.wear_logs.count()).toBe(0);
+  });
+});
+
+it("checks persistence before asking, deduplicates startup and tolerates denied or absent APIs", async () => {
+  const persist = vi.fn().mockResolvedValue(true);
+  const persisted = vi.fn().mockResolvedValue(false);
+  vi.stubGlobal("navigator", { storage: { persisted, persist } });
+  expect(await Promise.all([initializeStorage(), initializeStorage()])).toEqual([true, true]);
+  persisted.mockResolvedValue(true);
+  expect(await initializeStorage()).toBe(true);
+  expect(persist).toHaveBeenCalledTimes(1);
+  persisted.mockRejectedValue(new Error("blocked"));
+  persist.mockRejectedValue(new Error("denied"));
+  expect(await initializeStorage()).toBe(false);
+  vi.stubGlobal("navigator", undefined);
+  expect(await isStoragePersisted()).toBe(false);
+  expect(await initializeStorage()).toBe(false);
+});
