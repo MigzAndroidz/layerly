@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { Sheet } from "./ui";
+import { BrandMark, Sheet } from "./ui";
 
 const documents = [
   {
@@ -28,22 +28,34 @@ export function About() {
   const [selected, setSelected] = useState(documents[0]);
   const [open, setOpen] = useState(false);
   return (
-    <section aria-labelledby="about" className="surface rounded-3xl px-5 pt-5 pb-2">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 id="about" className="text-xl font-semibold tracking-tight">About</h2>
-        <span className="text-sm text-secondary">Layerly v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
+    <section aria-labelledby="about">
+      <h2 id="about" className="mt-2 mb-2 px-2 text-xs font-semibold tracking-widest text-secondary uppercase">About</h2>
+      <div className="surface rounded-3xl p-4">
+        <div className="flex items-center gap-5 px-1 pt-1 pb-5">
+          <BrandMark className="h-18 w-14 shrink-0" />
+          <div className="min-w-0 text-sm text-secondary">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-xl font-bold tracking-tight text-primary">Layerly</h3>
+              <span className="rounded-md bg-pill px-2 py-0.5 text-xs font-medium">v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
+            </div>
+            <p className="mt-1 text-pretty">Your offline fragrance wardrobe and wear log.</p>
+            <p className="mt-2">Made by <span className="font-semibold text-primary">Miguel Lawrence</span></p>
+          </div>
+        </div>
+        <div className="rounded-2xl bg-canvas px-4">
+          {documents.map((doc) => (
+            <button
+              key={doc.title}
+              className="flex min-h-13 w-full items-center justify-between gap-2 border-hairline text-left [&+button]:border-t"
+              aria-haspopup="dialog"
+              onClick={() => { setSelected(doc); setOpen(true); }}
+            >
+              {doc.title}
+              <ChevronRight size={17} aria-hidden className="text-secondary" />
+            </button>
+          ))}
+        </div>
       </div>
-      {documents.map((doc) => (
-        <button
-          key={doc.title}
-          className="flex min-h-13 w-full items-center justify-between gap-2 border-hairline text-left [&+button]:border-t"
-          aria-haspopup="dialog"
-          onClick={() => { setSelected(doc); setOpen(true); }}
-        >
-          {doc.title}
-          <ChevronRight size={17} aria-hidden className="text-secondary" />
-        </button>
-      ))}
       <Sheet open={open} title={selected.title} onOpenChange={setOpen}>
         <div className="space-y-5">
           {selected.sections.map(([heading, text]) => (

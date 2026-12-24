@@ -1,24 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 184" fill="#fafafa">
-  <style>
-    @media (prefers-color-scheme: light) {
-      svg { fill: #0a0a0a }
-      #cap { fill: url(#champagne-on-light) }
-    }
-  </style>
   <defs>
     <linearGradient id="champagne">
       <stop stop-color="#e1c4a3"/>
       <stop offset=".35" stop-color="#fae4c8"/>
       <stop offset="1" stop-color="#caab89"/>
     </linearGradient>
-    <linearGradient id="champagne-on-light">
-      <stop stop-color="#b59673"/>
-      <stop offset=".35" stop-color="#ebd2b1"/>
-      <stop offset="1" stop-color="#ab8c6a"/>
-    </linearGradient>
   </defs>
-  <path id="cap" d="M33 0H111L89 28H55Z" fill="url(#champagne)"/>
-  <path d="M55 35H89V50H123L144 77H0L21 50H55Z"/>
-  <path d="M0 89L72 103L144 89V130H0Z"/>
-  <path d="M0 142L72 157L144 142V184H0Z"/>
+  <!-- Dark labels and launcher tiles use the full image. In-app marks
+       reference the shapes directly to inherit the active theme. -->
+  <g fill="url(#champagne)">
+    <path id="cap" d="M33 0H111L89 28H55Z"/>
+  </g>
+  <g id="layers">
+    <path d="M55 35H89V50H123L144 77H0L21 50H55Z"/>
+    <path d="M0 89L72 103L144 89V130H0Z"/>
+    <path d="M0 142L72 157L144 142V184H0Z"/>
+  </g>
 </svg>

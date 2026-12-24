@@ -4,7 +4,7 @@ import { clsx, type ClassValue } from "clsx";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { X } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { createContext, useContext, useRef, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { Drawer } from "vaul";
 
@@ -13,6 +13,23 @@ export function cn(...classes: ClassValue[]) {
 }
 
 export const UpdateNotice = createContext("");
+
+export function BrandMark(props: ComponentProps<"svg">) {
+  const cap = useId();
+  return (
+    <svg aria-hidden viewBox="0 0 144 184" fill="currentColor" {...props}>
+      <defs>
+        <linearGradient id={cap}>
+          <stop stopColor="light-dark(#89633f, #e1c4a3)" />
+          <stop offset=".35" stopColor="light-dark(#aa845f, #fae4c8)" />
+          <stop offset="1" stopColor="light-dark(#79573a, #caab89)" />
+        </linearGradient>
+      </defs>
+      <use href="/mark.svg#cap" fill={`url(#${cap})`} />
+      <use href="/mark.svg#layers" />
+    </svg>
+  );
+}
 
 type PageProps = {
   title: string;
@@ -36,7 +53,7 @@ export function Page({ title, titleAction, showWordmark, subtitle, actions, chil
       <header className={cn("toolbar backdrop-blur-xl", titleAction && "bg-canvas")}>
         <div className="page-width flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span aria-hidden className="brand-mark" />
+            <BrandMark className="h-7.5 w-6 shrink-0" />
             <div className="grid min-w-0">
               <div role="status">
                 {notice && <span className="block rounded-2xl bg-pill px-3 py-1.5 text-center text-[.8125rem] leading-tight font-medium text-balance">{notice}</span>}
@@ -171,7 +188,7 @@ export function EmptyState({ title, description, action, artwork, className }: E
       {artwork ?? (
         <svg aria-hidden="true" className="bottle-art" viewBox="0 0 340 218">
           <image className="bottle-glass" href="/shelf.svg" width="340" height="218" />
-          <image href="/mark.svg" x="156" y="111" width="28" height="36" />
+          <BrandMark x="156" y="111" width="28" height="36" />
         </svg>
       )}
       <h2>{title}</h2>

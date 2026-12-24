@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   displayNameSchema, greeting, nameKey, nameLimit, readDisplayName, saveDisplayName, welcomeKey,
 } from "@/lib/profile";
-import { Button, Sheet } from "./ui";
+import { BrandMark, Button, Sheet } from "./ui";
 
 function subscribe(update: () => void) {
   window.addEventListener(nameKey, update);
@@ -89,7 +89,7 @@ export function Welcome() {
   return (
     <div className="welcome">
       <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center px-7 pt-[calc(2rem+var(--safe-top))] pb-[calc(2rem+var(--safe-bottom))]">
-        <span className="brand-mark mb-6 h-20 w-16" aria-hidden />
+        <BrandMark className="mb-6 h-20 w-16 shrink-0" />
         <h1 className="text-[2rem] leading-tight font-bold tracking-tight">Welcome to Layerly</h1>
         <p className="mt-3 mb-8 text-secondary">Add a name for your daily greeting. It stays on this device unless you export a backup. No account needed.</p>
         <NameForm welcome done={finish} />

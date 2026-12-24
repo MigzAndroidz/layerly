@@ -102,14 +102,6 @@
     background: color-mix(in srgb, var(--canvas) 84%, transparent);
   }
   .toolbar > div { min-height: 2.75rem; }
-  .brand-mark {
-    width: 1.5rem;
-    height: 1.875rem;
-    flex: none;
-    background: url("/mark.svg") center / contain no-repeat;
-  }
-  /* These flacons have dark labels in both themes. */
-  .flacon-label { color-scheme: dark; }
   .brand, .compact-title {
     grid-area: 1 / 1;
     align-self: center;
