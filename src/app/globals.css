@@ -94,7 +94,7 @@
   }
   .toolbar > div { min-height: 2.75rem; }
   .brand-mark {
-    width: 1.65rem;
+    width: 1.5rem;
     aspect-ratio: 1;
     flex: none;
     mask: url("/mark.svg") center / contain no-repeat;
@@ -110,7 +110,7 @@
     font-size: 1.0625rem;
     letter-spacing: -.035em;
   }
-  .brand { font-size: 1.3125rem; font-weight: 700; letter-spacing: -.055em; }
+  .brand { font-size: 1.1875rem; font-weight: 700; letter-spacing: -.045em; }
   .page-title {
     margin: .75rem 0 1.25rem;
     font-size: clamp(2.125rem, 5vw, 2.75rem);

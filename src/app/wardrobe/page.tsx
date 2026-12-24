@@ -65,6 +65,7 @@ export default function WardrobePage() {
   return (
     <Page
       title="Wardrobe"
+      showWordmark
       subtitle={bottles.length ? (
         <div className="flex justify-between gap-2">
           Your shelf, layered.

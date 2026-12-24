@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   description: "Your shelf, layered. A private, offline wardrobe for your fragrances, layers and daily wears.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon-192.png", apple: "/icon-180.png" },
+  icons: { icon: { url: "/icon-32.png", sizes: "32x32" }, apple: "/icon-180.png" },
   appleWebApp: { capable: true, title: "Layerly", statusBarStyle: "black-translucent" },
 };
 

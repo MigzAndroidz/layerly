@@ -1,7 +1,9 @@
 import sharp from "sharp";
 
-for (const size of [180, 192, 512]) {
-  const side = Math.round(size * 0.64);
+for (const size of [32, 180, 192, 512]) {
+  // Keep the favicon's layers on whole pixels even at 16px. Larger
+  // icons leave the corners clear of the PWA maskable safe zone.
+  const side = size === 32 ? 24 : Math.round(size * 0.64);
   const logo = await sharp("public/mark.svg", { density: 1200 })
     .resize(side)
     .png()

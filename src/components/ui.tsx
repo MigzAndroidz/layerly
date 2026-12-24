@@ -14,13 +14,14 @@ export function cn(...classes: ClassValue[]) {
 
 type PageProps = {
   title: string;
+  showWordmark?: boolean;
   subtitle?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
 };
 
-export function Page({ title, subtitle, actions, children, className }: PageProps) {
+export function Page({ title, showWordmark, subtitle, actions, children, className }: PageProps) {
   const { scrollY } = useScroll();
   const large = useTransform(scrollY, [0, 42], [1, 0]);
   const brand = useTransform(scrollY, [16, 45], [1, 0]);
@@ -33,7 +34,7 @@ export function Page({ title, subtitle, actions, children, className }: PageProp
           <div aria-hidden="true" className="flex min-w-0 items-center gap-2">
             <span className="brand-mark" />
             <div className="grid min-w-0">
-              <motion.span className="brand" style={{ opacity: brand }}>Layerly</motion.span>
+              {showWordmark && <motion.span className="brand" style={{ opacity: brand }}>Layerly</motion.span>}
               <motion.span className="compact-title" style={{ opacity: compact }}>{title}</motion.span>
             </div>
           </div>
