@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { CheckForUpdates } from "./app-updates";
 import { BrandMark, Sheet } from "./ui";
 
 const documents = [
@@ -43,6 +44,7 @@ export function About() {
           </div>
         </div>
         <div className="rounded-2xl bg-canvas px-4">
+          <CheckForUpdates />
           {documents.map((doc) => (
             <button
               key={doc.title}

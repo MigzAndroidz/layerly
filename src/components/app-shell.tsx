@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useAppearance } from "@/lib/appearance";
 import { recordVersion } from "@/lib/profile";
 import { initializeStorage } from "@/lib/storage";
+import { AppUpdates } from "./app-updates";
 import { Welcome } from "./profile";
 import { UpdateNotice } from "./ui";
 
@@ -69,15 +70,11 @@ function useVersionNotice() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [storageError, setStorageError] = useState(false);
-  const [offlineError, setOfflineError] = useState(false);
   const { theme } = useAppearance();
   const notice = useVersionNotice();
 
   useEffect(() => {
     initializeStorage().catch(() => setStorageError(true));
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => setOfflineError(true));
-    }
   }, []);
 
   useEffect(() => {
@@ -96,14 +93,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Welcome />
       <a className="skip-link" href="#content">Skip to content</a>
       <main id="content" tabIndex={-1}>
-        {offlineError && <p role="alert" className="notice">Offline launch is unavailable. Reload while connected to try again.</p>}
         {storageError ? (
           <div role="alert" className="notice">
             <h1>Can’t open your wardrobe</h1>
             <p>Allow site storage in this browser, then reload to try again.</p>
             <button className="button" onClick={() => location.reload()}>Reload</button>
           </div>
-        ) : <UpdateNotice value={notice}>{children}</UpdateNotice>}
+        ) : (
+          <AppUpdates>
+            <UpdateNotice value={notice}>{children}</UpdateNotice>
+          </AppUpdates>
+        )}
       </main>
       <TabBar />
     </MotionConfig>

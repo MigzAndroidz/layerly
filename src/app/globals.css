@@ -126,6 +126,11 @@
     margin: -.875rem 0 1.25rem;
     overflow-wrap: anywhere;
   }
+  .update-prompt {
+    bottom: calc(var(--tab-space) - 1rem);
+    width: min(28rem, calc(100% - 2 * var(--gutter)));
+  }
+  body:has(.sheet, [aria-busy="true"]) .update-prompt { display: none; }
   .tab-bar {
     position: fixed;
     z-index: 30;

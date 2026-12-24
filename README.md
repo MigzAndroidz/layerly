@@ -14,6 +14,12 @@ npm start -- --listen 4137
 
 Open `http://localhost:4137` online once. Allow the service worker to finish caching the app, then reload offline. You can also install it from your browser’s app or home-screen menu. For hosting, serve the **contents** of `out/` at the root of an HTTPS origin with directory indexes enabled. Opening HTML files directly won’t work. `npm run dev` is for development and doesn’t register the offline worker.
 
+## Update an installed app
+
+Layerly checks at launch, when it returns to the foreground and when the connection returns. You can also use **Settings → About → Check for updates**. When **Update ready** appears, save your edits and tap **Update & reload**, or tap **Later** and return to Settings when ready. Other windows won’t reload automatically. An update can also take effect normally once every window closes.
+
+Versions through v0.3.0 don't have these controls. For that first upgrade, save your edits, export a backup and let the installed app run online to download the update. Fully close all Layerly windows (on iPhone, swipe Layerly away in the app switcher), reopen the same icon and check **Settings → About**. Don't delete the app or clear site data. Safari and the Home Screen app may have separate local wardrobes.
+
 ## Today
 
 Open `/` or `/wardrobe` to see your latest wear in local time and your shelf with current fill levels. **Set weather** is a manual preference shared with Layer Lab. It starts at Hot & humid and stays on this device; Layerly never checks your location or a weather service.
