@@ -14,6 +14,7 @@ export function cn(...classes: ClassValue[]) {
 
 type PageProps = {
   title: string;
+  titleAction?: ReactNode;
   showWordmark?: boolean;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -21,7 +22,7 @@ type PageProps = {
   className?: string;
 };
 
-export function Page({ title, showWordmark, subtitle, actions, children, className }: PageProps) {
+export function Page({ title, titleAction, showWordmark, subtitle, actions, children, className }: PageProps) {
   const { scrollY } = useScroll();
   const large = useTransform(scrollY, [0, 42], [1, 0]);
   const brand = useTransform(scrollY, [16, 45], [1, 0]);
@@ -29,7 +30,7 @@ export function Page({ title, showWordmark, subtitle, actions, children, classNa
   return (
     <>
       <title>{`${title} — Layerly`}</title>
-      <header className="toolbar backdrop-blur-xl">
+      <header className={cn("toolbar backdrop-blur-xl", titleAction && "bg-canvas")}>
         <div className="page-width flex items-center justify-between gap-2">
           <div aria-hidden="true" className="flex min-w-0 items-center gap-2">
             <span className="brand-mark" />
@@ -42,7 +43,10 @@ export function Page({ title, showWordmark, subtitle, actions, children, classNa
         </div>
       </header>
       <div className={cn("page-width", className)}>
-        <motion.h1 className="page-title" style={{ opacity: large }}>{title}</motion.h1>
+        <div className={titleAction ? "mt-1 mb-3 flex items-center justify-between gap-2" : "contents"}>
+          <motion.h1 className={cn("page-title", titleAction && "my-0")} style={{ opacity: large }}>{title}</motion.h1>
+          {titleAction}
+        </div>
         {subtitle && <div className="page-subtitle">{subtitle}</div>}
         {children}
       </div>

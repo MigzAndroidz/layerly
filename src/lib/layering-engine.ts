@@ -10,6 +10,11 @@ import {
 
 type Context = { weather: Weather; occasion: Occasion };
 
+// A saved map still matches a suggestion after a bottle is renamed.
+export function recipeKey({ weather, occasion, score, warnings, sprayMap }: LayeringComboInput) {
+  return JSON.stringify([weather, occasion, score, warnings, sprayMap]);
+}
+
 const seasons: Record<Weather, Season[]> = {
   hot_humid: ["summer"], hot_dry: ["summer"], warm: ["spring", "summer"],
   mild: ["spring", "fall"], cool: ["fall", "winter"], cold: ["winter"],

@@ -1,16 +1,9 @@
 import { ArrowRight, Bookmark, Check, Trash2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
+import { occasionLabels, weatherLabels } from "@/components/logs/wear";
 import { Button, Sheet } from "@/components/ui";
 import { createLayeringCombo, deleteLayeringCombo } from "@/lib/db";
-import type { Fragrance, LayeringComboInput, Occasion, SprayStep, Weather } from "@/lib/schemas";
-
-export const weatherLabels: Record<Weather, string> = {
-  hot_humid: "Hot & humid", hot_dry: "Hot & dry", warm: "Warm",
-  mild: "Mild", cool: "Cool", cold: "Cold", rainy: "Rainy",
-};
-export const occasionLabels: Record<Occasion, string> = {
-  casual: "Casual", office: "Office", date: "Date", formal: "Formal", night_out: "Night out", gym: "Gym",
-};
+import type { Fragrance, LayeringComboInput, SprayStep } from "@/lib/schemas";
 
 type Bottles = ReadonlyMap<string, Fragrance>;
 

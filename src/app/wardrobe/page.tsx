@@ -3,10 +3,12 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { Plus, Search, SearchX, X } from "lucide-react";
 import { memo, useMemo, useState } from "react";
+import { useWeather, WeatherPill } from "@/components/layer-lab/context-pill";
 import { Button, cn, EmptyState, Page, PageSkeleton } from "@/components/ui";
 import { BottleImage, StillLife } from "@/components/wardrobe/artwork";
 import { BottleSheet, type Panel } from "@/components/wardrobe/bottle-sheet";
 import { accordFilters, emptyFilters, filterBottles, formatGridFill } from "@/components/wardrobe/collection";
+import { Today } from "@/components/wardrobe/today";
 import { db } from "@/lib/db";
 import type { Fragrance } from "@/lib/schemas";
 
@@ -17,7 +19,7 @@ const BottleCard = memo(function BottleCard({ bottle, change }: { bottle: Fragra
       className="surface flex min-w-0 flex-col rounded-3xl p-2 text-left transition hover:bg-pill active:scale-[.98]"
       onClick={() => change({ view: "details", bottle, open: true })}
     >
-      <span className="relative block aspect-[1.1] w-full overflow-hidden rounded-[1.1rem] bg-radial-[at_50%_70%] from-primary/15 to-primary/[.025]">
+      <span className="relative block aspect-[1.4] w-full overflow-hidden rounded-[1.1rem] bg-radial-[at_50%_70%] from-primary/15 to-primary/[.025] sm:aspect-[1.2]">
         <BottleImage bottle={bottle} />
         {bottle.isClone && (
           <span className="absolute top-2 left-2 rounded-full bg-canvas/85 px-2 py-1 text-[.65rem] leading-none font-semibold backdrop-blur">
@@ -25,7 +27,7 @@ const BottleCard = memo(function BottleCard({ bottle, change }: { bottle: Fragra
           </span>
         )}
       </span>
-      <span className="flex w-full grow flex-col px-1.5 pt-3 pb-2 sm:px-2.5">
+      <span className="flex w-full grow flex-col px-1.5 pt-2 pb-1.5 sm:px-2.5 sm:pt-3">
         <span className="truncate text-[.6875rem] font-semibold tracking-widest text-secondary uppercase">{bottle.brand}</span>
         <span className="mt-0.5 mb-3 line-clamp-2 text-[1.0625rem] leading-5 font-semibold tracking-tight wrap-anywhere sm:text-lg">{bottle.name}</span>
         <span className="mt-auto flex items-center justify-between gap-1 text-xs font-medium text-secondary">
@@ -42,7 +44,7 @@ const BottleCard = memo(function BottleCard({ bottle, change }: { bottle: Fragra
 
 function Filter({ label, active, toggle }: { label: string; active: boolean; toggle: () => void }) {
   return (
-    <button type="button" aria-pressed={active} className="shrink-0 rounded-full py-1.5" onClick={toggle}>
+    <button type="button" aria-pressed={active} className="shrink-0 rounded-full py-1 focus-visible:-outline-offset-1" onClick={toggle}>
       <span className={cn("block max-w-52 truncate rounded-full px-4 py-2 text-sm font-medium transition-colors",
         active ? "bg-primary text-inverse" : "bg-card hover:bg-pill")}>
         {label}
@@ -53,6 +55,7 @@ function Filter({ label, active, toggle }: { label: string; active: boolean; tog
 
 export default function WardrobePage() {
   const bottles = useLiveQuery(() => db.fragrances.orderBy("createdAt").reverse().toArray(), []);
+  const weather = useWeather();
   const [filters, setFilters] = useState(emptyFilters);
   const [panel, setPanel] = useState<Panel>({ view: "add", open: false });
   const accords = useMemo(() => bottles ? accordFilters(bottles) : [], [bottles]);
@@ -64,25 +67,25 @@ export default function WardrobePage() {
   const count = `${bottles.length} ${bottles.length === 1 ? "bottle" : "bottles"}`;
   return (
     <Page
-      title="Wardrobe"
+      title="Today"
       showWordmark
-      subtitle={bottles.length ? (
-        <div className="flex justify-between gap-2">
-          Your shelf, layered.
-          <span role="status">{visible.length === bottles.length ? count : `${visible.length} of ${count}`}</span>
-        </div>
-      ) : count}
+      titleAction={bottles.length > 0 && <WeatherPill value={weather} caption="Set weather" />}
       actions={bottles.length > 0 && <Button onClick={add}><Plus aria-hidden size={18} /> Add bottle</Button>}
     >
       {!bottles.length ? (
         <EmptyState
           artwork={<StillLife />}
-          title="Your shelf, layered."
-          description="Keep track of every bottle, discover pairings and remember what you wore."
+          title="Start your wardrobe"
+          description="Track each bottle and what you wore. Add two scents to get a pairing for the weather you choose."
           action={<Button onClick={add}><Plus aria-hidden size={19} /> Add your first bottle</Button>}
         />
       ) : (
         <>
+          <Today wardrobe={bottles} weather={weather} />
+          <div className="mt-4 mb-2 flex items-baseline justify-between gap-2">
+            <h2 className="text-2xl font-bold tracking-tight">Wardrobe</h2>
+            <span role="status" className="text-sm text-secondary">{visible.length === bottles.length ? count : `${visible.length} of ${count}`}</span>
+          </div>
           <div className="surface flex items-center gap-3 rounded-2xl pr-1 pl-4 focus-within:ring-2 focus-within:ring-primary">
             <Search aria-hidden className="shrink-0 text-secondary" size={19} />
             <input
@@ -99,7 +102,7 @@ export default function WardrobePage() {
               </Button>
             )}
           </div>
-          <div role="group" aria-label="Filter by clone and accord" className="my-2 flex gap-2 overflow-x-auto py-1 pl-1 sm:flex-wrap">
+          <div role="group" aria-label="Filter by clone and accord" className="my-1.5 flex gap-2 overflow-x-auto sm:flex-wrap">
             <Filter label="All" active={!filters.clones && !accord} toggle={() => setFilters({ ...filters, accord: "", clones: false })} />
             <Filter label="Clones" active={filters.clones} toggle={() => setFilters({ ...filters, clones: !filters.clones })} />
             {accords.map(([key, label]) => (

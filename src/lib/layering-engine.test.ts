@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createLayeringCombo, db, deleteLayeringCombo } from "./db";
-import { recommendLayers } from "./layering-engine";
+import { recipeKey, recommendLayers } from "./layering-engine";
 import {
   CONCENTRATIONS, OCCASIONS, WEATHER, fragranceInputSchema, layeringComboInputSchema,
   type Fragrance, type FragranceInput, type LayeringComboInput,
@@ -28,6 +28,16 @@ const ids = (combo: LayeringComboInput) => combo.sprayMap.map((step) => step.fra
 afterAll(() => db.delete());
 
 describe("recommendLayers", () => {
+  it("recognizes the same saved recipe on Today and in Layer Lab even after a rename", () => {
+    const [original] = recommendLayers([wood, citrus], humid);
+    const [renamed] = recommendLayers([citrus, { ...wood, name: "New name" }], humid);
+    expect(renamed.name).not.toEqual(original.name);
+    expect(recipeKey(renamed)).toEqual(recipeKey(original));
+    expect(recipeKey({ ...original, weather: "cold" })).not.toEqual(recipeKey(original));
+    expect(recipeKey({ ...original, warnings: ["Possible clash"] })).not.toEqual(recipeKey(original));
+    expect(recipeKey({ ...original, occasion: "office" })).not.toEqual(recipeKey(original));
+  });
+
   it("requires at least two distinct bottles with stock", () => {
     expect(recommendLayers([], humid)).toEqual([]);
     expect(recommendLayers([wood, wood, bottle(4, { remainingPct: 0 })], humid)).toEqual([]);
