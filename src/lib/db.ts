@@ -6,7 +6,7 @@ import {
   layeringComboInputSchema,
   layeringComboSchema,
   maturationNoteInputSchema,
-  validatePhoto,
+  validateMedia,
   wearLogEditSchema,
   wearLogInputSchema,
   wearLogSchema,
@@ -45,7 +45,7 @@ async function getOwned<T>(table: Table<T, string>, id: string): Promise<T> {
 
 export async function createFragrance(input: FragranceInput) {
   const fields = fragranceInputSchema.parse(input);
-  if (fields.photo) await validatePhoto(fields.photo);
+  await validateMedia(fields);
   const row = fragranceSchema.parse({ ...fields, ...newRecord() });
   await db.fragrances.add(row);
   return row;
@@ -72,7 +72,13 @@ async function changeFragrance(id: string, changes: (current: Fragrance) => Part
 
 export async function updateFragrance(id: string, patch: Partial<FragranceInput>) {
   const fields = fragrancePatchSchema.parse(patch);
-  if (fields.photo) await validatePhoto(fields.photo);
+  // Blob I/O must happen outside the IndexedDB transaction.
+  const current = await getOwned(db.fragrances, id);
+  await validateMedia({
+    photo: "photo" in fields ? fields.photo : current.photo,
+    photos: fields.photos ?? current.photos,
+    files: fields.files ?? current.files,
+  });
   return changeFragrance(id, () => fields);
 }
 

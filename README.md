@@ -24,7 +24,7 @@ With at least two nonempty bottles, Today shows Layer Lab’s top casual recipe 
 
 ## Keep your wardrobe
 
-Bottles, photos, wear logs and saved recipes live in this browser’s IndexedDB. Layerly requests persistent storage at startup and when you export a backup. You can also tap **Settings → Storage persistence** to retry. Your browser decides whether to grant it; a denial or unsupported browser won’t prevent a download. Clearing site data, switching origins or using another browser can leave you with an empty wardrobe.
+Bottles, cover and extra photos, files, wear logs and saved recipes live in this browser’s IndexedDB. Photos are compressed on this device. Layerly requests persistent storage at startup and when you export a backup. You can also tap **Settings → Storage persistence** to retry. Your browser decides whether to grant it; a denial or unsupported browser won’t prevent a download. Clearing site data, switching origins or using another browser can leave you with an empty wardrobe.
 
 Use **Settings → Export Backup** regularly. Keep the plain JSON file private; it includes photos, notes and your display name. **Import / Merge** validates the backup and adds only missing IDs. It never overwrites existing records or repeats stock deductions. Older backups without a profile still work.
 

@@ -1,4 +1,10 @@
-import { fragranceInputSchema, type Fragrance, type FragranceInput } from "../../lib/schemas";
+import {
+  fragranceInputSchema,
+  type BottleFile,
+  type BottlePhoto,
+  type Fragrance,
+  type FragranceInput,
+} from "../../lib/schemas";
 import { parseTags } from "./collection";
 
 // Maturation has its own transactional append, never round-trip it through the editor.
@@ -8,7 +14,16 @@ export function initialFill(bottle?: Fragrance) {
   return String(Number((bottle?.remainingPct ?? 100).toFixed(2)));
 }
 
-export function readBottleInput(form: FormData, photo?: Blob, bottle?: Fragrance) {
+function sameItems<T>(next: T[], current: T[] = []) {
+  return next.length === current.length && next.every((item, index) => item === current[index]);
+}
+
+export function readBottleInput(
+  form: FormData,
+  photo?: Blob,
+  bottle?: Fragrance,
+  media?: { photos?: BottlePhoto[]; files?: BottleFile[] },
+) {
   const tags = (key: "topNotes" | "heartNotes" | "baseNotes" | "accords") => {
     const text = String(form.get(key) ?? "");
     return bottle && text === bottle[key].join(", ") ? bottle[key] : parseTags(text);
@@ -29,11 +44,15 @@ export function readBottleInput(form: FormData, photo?: Blob, bottle?: Fragrance
     accords: tags("accords"),
     seasons: form.getAll("seasons"),
     photo,
+    photos: media?.photos ?? [],
+    files: media?.files ?? [],
   });
   if (!result.success) return result;
   const data: FragranceInput = result.data;
   // Don't undo concurrent spray deductions or round a precise stock value.
   if (bottle && form.get("remainingPct") === initialFill(bottle)) delete data.remainingPct;
   if (bottle && photo === bottle.photo) delete data.photo;
+  if (bottle && sameItems(media?.photos ?? [], bottle.photos)) delete data.photos;
+  if (bottle && sameItems(media?.files ?? [], bottle.files)) delete data.files;
   return { success: true, data } as const;
 }

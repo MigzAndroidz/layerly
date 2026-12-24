@@ -1,9 +1,6 @@
-import { Camera, X } from "lucide-react";
-import { useRef, useState, type SubmitEvent } from "react";
-import { Button } from "@/components/ui";
-import { compressPhoto } from "@/lib/photo-compressor";
-import { CONCENTRATIONS, SEASONS, type Concentration, type Fragrance, type FragranceInput } from "@/lib/schemas";
-import { BottleImage } from "./artwork";
+import { useState, type SubmitEvent } from "react";
+import { CONCENTRATIONS, SEASONS, type BottleFile, type BottlePhoto, type Concentration, type Fragrance, type FragranceInput } from "@/lib/schemas";
+import { BottleMediaEditor } from "./bottle-media";
 import { initialFill, readBottleInput } from "./bottle-input";
 
 export const field = "mt-1.5 block min-h-12 w-full min-w-0 rounded-2xl bg-pill px-3 font-normal text-primary placeholder:text-secondary";
@@ -22,27 +19,16 @@ type EditorProps = {
 };
 
 export function BottleEditor({ bottle, onSave, onCompress, onError }: EditorProps) {
-  const upload = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState(bottle?.photo);
+  const [photos, setPhotos] = useState<BottlePhoto[]>(bottle?.photos ?? []);
+  const [files, setFiles] = useState<BottleFile[]>(bottle?.files ?? []);
   const [concentration, setConcentration] = useState<Concentration>(bottle?.concentration ?? "EDP");
   const [remaining, setRemaining] = useState(initialFill(bottle));
   const [clone, setClone] = useState(bottle?.isClone ?? false);
 
-  async function choosePhoto(file: File) {
-    onCompress(true);
-    onError("");
-    try {
-      setPhoto(await compressPhoto(file));
-    } catch (error) {
-      onError(error instanceof Error ? error.message : "Couldn’t load this photo.");
-    } finally {
-      onCompress(false);
-    }
-  }
-
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = readBottleInput(new FormData(event.currentTarget), photo, bottle);
+    const result = readBottleInput(new FormData(event.currentTarget), photo, bottle, { photos, files });
     if (!result.success) {
       const key = result.error.issues[0].path[0];
       const control = event.currentTarget.elements.namedItem(String(key));
@@ -58,35 +44,13 @@ export function BottleEditor({ bottle, onSave, onCompress, onError }: EditorProp
 
   return (
     <form id="bottle-form" onSubmit={submit} className="space-y-4 text-sm font-medium">
-      <div className="flex items-center gap-4">
-        <div className="size-24 shrink-0 overflow-hidden rounded-2xl bg-pill">
-          <BottleImage bottle={{ photo, concentration }} />
-        </div>
-        <div>
-          <input
-            ref={upload}
-            hidden
-            type="file"
-            accept="image/*"
-            aria-label="Bottle photo"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) void choosePhoto(file);
-            }}
-          />
-          <Button variant="secondary" className="px-4 text-sm" onClick={() => upload.current?.click()}>
-            <Camera size={17} aria-hidden /> {photo ? "Change photo" : "Add photo"}
-          </Button>
-          {photo ? (
-            <Button variant="ghost" className="flex px-2 text-sm text-secondary" onClick={() => { setPhoto(undefined); onError(""); }}>
-              <X size={15} aria-hidden /> Remove photo
-            </Button>
-          ) : (
-            <p className="mt-2 text-xs font-normal text-secondary">Optional · Stored on this device</p>
-          )}
-        </div>
-      </div>
+      <BottleMediaEditor
+        concentration={concentration}
+        media={{ photo, photos, files }}
+        change={(next) => { setPhoto(next.photo); setPhotos(next.photos); setFiles(next.files); }}
+        onBusy={onCompress}
+        onError={onError}
+      />
       <label className="block">
         Brand
         <input name="brand" className={field} defaultValue={bottle?.brand} required maxLength={120} autoComplete="off" />

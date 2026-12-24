@@ -5,6 +5,11 @@ export const SEASONS = ["spring", "summer", "fall", "winter"] as const;
 export const WEATHER = ["hot_humid", "hot_dry", "warm", "mild", "cool", "cold", "rainy"] as const;
 export const OCCASIONS = ["casual", "office", "date", "formal", "night_out", "gym"] as const;
 export const MAX_PHOTO_BYTES = 250 * 1024;
+export const MAX_PHOTOS = 8;
+export const MAX_FILES = 8;
+export const MAX_FILE_BYTES = 2 * 1024 * 1024;
+export const MAX_FILE_NAME = 120;
+export const FILE_TYPES = ["application/pdf", "text/plain", "text/csv", "application/json"] as const;
 export const MAX_MATURATION_NOTES = 20;
 export const MIN_ML_PER_SPRAY = 0.12;
 export const MAX_ML_PER_SPRAY = 0.15;
@@ -13,6 +18,7 @@ export type Concentration = (typeof CONCENTRATIONS)[number];
 export type Season = (typeof SEASONS)[number];
 export type Weather = (typeof WEATHER)[number];
 export type Occasion = (typeof OCCASIONS)[number];
+export type FileType = (typeof FILE_TYPES)[number];
 
 export function clampPercentage(value: number) {
   return Math.min(100, Math.max(0, value));
@@ -53,6 +59,58 @@ export async function validatePhoto(photo: Blob) {
   }
 }
 
+const fileName = z.string().trim().min(1).max(MAX_FILE_NAME);
+export const bottlePhotoSchema = z.strictObject({
+  id,
+  blob: photoSchema,
+});
+export const bottleFileSchema = z.strictObject({
+  id,
+  name: fileName,
+  type: z.enum(FILE_TYPES),
+  blob: z.instanceof(Blob).refine(
+    (file) => file.size > 0 && file.size <= MAX_FILE_BYTES,
+    "Choose a file up to 2 MB.",
+  ),
+});
+export type BottlePhoto = z.infer<typeof bottlePhotoSchema>;
+export type BottleFile = z.infer<typeof bottleFileSchema>;
+
+export function photoCount(cover?: Blob, photos: BottlePhoto[] = []) {
+  return (cover ? 1 : 0) + photos.length;
+}
+
+export async function validateFile(file: BottleFile) {
+  bottleFileSchema.parse(file);
+  if (file.blob.type && file.blob.type !== file.type) throw new Error("File type does not match.");
+  if (file.type === "application/pdf") {
+    const header = String.fromCharCode(...new Uint8Array(await file.blob.slice(0, 5).arrayBuffer()));
+    if (header !== "%PDF-") throw new Error("Invalid PDF file.");
+  }
+}
+
+export async function validateMedia(fields: {
+  photo?: Blob;
+  photos?: BottlePhoto[];
+  files?: BottleFile[];
+}) {
+  if (fields.photo) await validatePhoto(fields.photo);
+  const photos = fields.photos ?? [];
+  const files = fields.files ?? [];
+  if (photoCount(fields.photo, photos) > MAX_PHOTOS) {
+    throw new Error(`Use up to ${MAX_PHOTOS} photos per bottle.`);
+  }
+  if (files.length > MAX_FILES) throw new Error(`Use up to ${MAX_FILES} files per bottle.`);
+  if (new Set(photos.map((photo) => photo.id)).size !== photos.length) {
+    throw new Error("Photo IDs must be unique.");
+  }
+  if (new Set(files.map((file) => file.id)).size !== files.length) {
+    throw new Error("File IDs must be unique.");
+  }
+  for (const photo of photos) await validatePhoto(photo.blob);
+  for (const file of files) await validateFile(file);
+}
+
 export const maturationNoteInputSchema = z.strictObject({
   date: z.iso.date(),
   text: z.string().trim().min(1).max(2000),
@@ -76,6 +134,8 @@ const fragranceFields = z.strictObject({
   accords: tags,
   seasons: z.array(z.enum(SEASONS)).max(SEASONS.length),
   photo: photoSchema.optional(),
+  photos: z.array(bottlePhotoSchema).max(MAX_PHOTOS).optional(),
+  files: z.array(bottleFileSchema).max(MAX_FILES).optional(),
   maturationNotes: z.array(maturationNoteSchema).max(MAX_MATURATION_NOTES).refine(
     (notes) => new Set(notes.map((note) => note.id)).size === notes.length,
     "Maturation note IDs must be unique.",
@@ -93,6 +153,8 @@ export const fragranceInputSchema = fragranceFields.extend({
   baseNotes: tags.default([]),
   accords: tags.default([]),
   seasons: fragranceFields.shape.seasons.default([]),
+  photos: fragranceFields.shape.photos.default([]),
+  files: fragranceFields.shape.files.default([]),
   maturationNotes: fragranceFields.shape.maturationNotes.default([]),
 });
 export const fragranceSchema = fragranceFields.extend(metadata);

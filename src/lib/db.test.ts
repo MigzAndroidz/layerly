@@ -16,7 +16,10 @@ import {
 } from "./db";
 import { nameKey, readDisplayName, saveDisplayName, welcomeKey } from "./profile";
 import {
+  MAX_FILE_BYTES,
+  MAX_FILES,
   MAX_PHOTO_BYTES,
+  MAX_PHOTOS,
   type FragranceInput,
   type LayeringComboInput,
   type WearLogInput,
@@ -38,6 +41,9 @@ const webp = "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v02aAA=";
 const jpeg = "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AIUAD//Z";
 const photo = new Blob([Buffer.from(webp, "base64")], { type: "image/webp" });
 const jpegPhoto = new Blob([Buffer.from(jpeg, "base64")], { type: "image/jpeg" });
+const pdf = new Blob(["%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"], { type: "application/pdf" });
+const extraPhoto = { id: "11111111-1111-4111-8111-111111111111", blob: jpegPhoto };
+const receipt = { id: "22222222-2222-4222-8222-222222222222", name: "receipt.pdf", type: "application/pdf" as const, blob: pdf };
 const note = { date: "2026-03-01", text: "Brighter after resting." };
 
 function wear(fragranceId: string): WearLogInput {
@@ -103,6 +109,34 @@ describe("wardrobe", () => {
     ]) {
       await expect(createFragrance({ ...bottle, name: "Rejected", photo: invalid })).rejects.toThrow();
     }
+    expect(await db.fragrances.count()).toBe(1);
+  });
+
+  it("stores extra photos and files, and rejects unsafe or oversized attachments", async () => {
+    const row = await createFragrance({ ...bottle, photo, photos: [extraPhoto], files: [receipt] });
+    expect(row.photos).toHaveLength(1);
+    expect(row.files?.[0]?.name).toBe("receipt.pdf");
+    expect((await updateFragrance(row.id, { files: [] })).files).toEqual([]);
+    await expect(createFragrance({
+      ...bottle, name: "Too many", photo,
+      photos: Array.from({ length: MAX_PHOTOS }, () => ({ id: crypto.randomUUID(), blob: jpegPhoto })),
+    })).rejects.toThrow();
+    await expect(createFragrance({
+      ...bottle, name: "Bad file",
+      files: [{ ...receipt, id: crypto.randomUUID(), name: "page.html", type: "text/plain", blob: new Blob(["<script>"], { type: "text/html" }) }],
+    })).rejects.toThrow();
+    await expect(createFragrance({
+      ...bottle, name: "Fake pdf",
+      files: [{ ...receipt, id: crypto.randomUUID(), blob: new Blob(["not a pdf"], { type: "application/pdf" }) }],
+    })).rejects.toThrow();
+    await expect(createFragrance({
+      ...bottle, name: "Huge file",
+      files: [{ ...receipt, id: crypto.randomUUID(), blob: new Blob([new Uint8Array(MAX_FILE_BYTES + 1)], { type: "application/pdf" }) }],
+    })).rejects.toThrow();
+    await expect(createFragrance({
+      ...bottle, name: "Too many files",
+      files: Array.from({ length: MAX_FILES + 1 }, () => ({ ...receipt, id: crypto.randomUUID() })),
+    })).rejects.toThrow();
     expect(await db.fragrances.count()).toBe(1);
   });
 });
@@ -207,6 +241,28 @@ describe("backups", () => {
     expect(await restored?.photo?.arrayBuffer()).toEqual(await jpegPhoto.arrayBuffer());
   });
 
+  it("round-trips extra photos and files and still imports a legacy cover-only backup", async () => {
+    const row = await createFragrance({ ...bottle, photo, photos: [extraPhoto], files: [receipt] });
+    const json = await exportBackup();
+    const exported = JSON.parse(json).fragrances[0];
+    expect(exported.photos[0].blob.startsWith("data:image/jpeg;base64,")).toBe(true);
+    expect(exported.files[0].blob.startsWith("data:application/pdf;base64,")).toBe(true);
+    await resetData();
+    await importBackup(json);
+    const restored = await db.fragrances.get(row.id);
+    expect(await restored?.photos?.[0]?.blob.arrayBuffer()).toEqual(await jpegPhoto.arrayBuffer());
+    expect(await restored?.files?.[0]?.blob.arrayBuffer()).toEqual(await pdf.arrayBuffer());
+    await resetData();
+    const legacy = JSON.parse(json);
+    delete legacy.fragrances[0].photos;
+    delete legacy.fragrances[0].files;
+    await importBackup(JSON.stringify(legacy));
+    const coverOnly = await db.fragrances.get(row.id);
+    expect(coverOnly?.photo?.type).toBe("image/webp");
+    expect(coverOnly?.photos ?? []).toEqual([]);
+    expect(coverOnly?.files ?? []).toEqual([]);
+  });
+
   it("restores a name after skipping or resetting, without undoing local edits or a clear", async () => {
     saveDisplayName("  Miguel  ");
     const json = await exportBackup();
@@ -267,6 +323,7 @@ describe("backups", () => {
       { fragrances: [first] },
       { fragrances: [{ ...first, remainingPct: -1 }, second] },
       { fragrances: [{ ...first, photo: "data:image/webp;base64,YWJj" }, second] },
+      { fragrances: [{ ...first, files: [{ id: crypto.randomUUID(), name: "x.pdf", type: "application/pdf", blob: "data:application/pdf;base64,YWJj" }] }, second] },
       { wear_logs: [{ ...data.wear_logs[0], fragranceId: crypto.randomUUID() }] },
       { layering_combos: [{ ...data.layering_combos[0], fragranceIds: [first.id, first.id] }] },
     ]) {

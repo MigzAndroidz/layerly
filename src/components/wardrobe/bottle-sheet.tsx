@@ -5,7 +5,9 @@ import { addMaturationNote, createFragrance, deleteFragrance, updateFragrance } 
 import { maturationNoteInputSchema, MAX_MATURATION_NOTES, type Fragrance, type FragranceInput } from "@/lib/schemas";
 import { BottleImage } from "./artwork";
 import { BottleEditor, field } from "./bottle-editor";
+import { BottleMediaDetails } from "./bottle-media";
 import { formatFill } from "./collection";
+import type { BottleFile, BottlePhoto } from "@/lib/schemas";
 
 const titles = {
   add: "Add bottle",
@@ -20,7 +22,17 @@ export type Panel = { open: boolean } & (
   | { view: Exclude<keyof typeof titles, "add">; bottle: Fragrance }
 );
 
-function Details({ bottle, addNote }: { bottle: Fragrance; addNote: () => void }) {
+function Details({
+  bottle,
+  addNote,
+  removePhoto,
+  removeFile,
+}: {
+  bottle: Fragrance;
+  addNote: () => void;
+  removePhoto: (photo: BottlePhoto) => void;
+  removeFile: (file: BottleFile) => void;
+}) {
   const notes = [...bottle.maturationNotes].reverse().sort((a, b) => b.date.localeCompare(a.date));
   const fields = [
     ["Batch code", bottle.batchCode],
@@ -52,6 +64,13 @@ function Details({ bottle, addNote }: { bottle: Fragrance; addNote: () => void }
           </div>
         ))}
       </dl>
+      <BottleMediaDetails
+        photo={bottle.photo}
+        photos={bottle.photos ?? []}
+        files={bottle.files ?? []}
+        onRemovePhoto={removePhoto}
+        onRemoveFile={removeFile}
+      />
       <div className="mt-4 flex items-center justify-between border-t border-hairline pt-5">
         <h3 className="text-lg font-semibold tracking-tight">Maturation</h3>
         <span className="text-sm text-secondary">{notes.length} / {MAX_MATURATION_NOTES}</span>
@@ -120,12 +139,13 @@ export function BottleSheet({ panel, change, bottles, onAdded }: SheetProps) {
     change({ open: true, view, bottle });
   }
 
-  async function write(action: () => Promise<unknown>) {
+  async function write(action: () => Promise<unknown>, stay = false) {
     if (busy || gone) return;
     setError("");
     setBusy(view === "delete" ? "Deleting…" : "Saving…");
     try {
       await action();
+      if (stay) return;
       if (view === "checkpoint") go("details");
       else {
         close();
@@ -195,7 +215,12 @@ export function BottleSheet({ panel, change, bottles, onAdded }: SheetProps) {
         {gone ? (
           <p role="status">This bottle is no longer in your wardrobe.</p>
         ) : view === "details" && bottle ? (
-          <Details bottle={bottle} addNote={() => go("checkpoint")} />
+          <Details
+            bottle={bottle}
+            addNote={() => go("checkpoint")}
+            removePhoto={(photo) => write(() => updateFragrance(bottle.id, { photos: (bottle.photos ?? []).filter((item) => item.id !== photo.id) }), true)}
+            removeFile={(file) => write(() => updateFragrance(bottle.id, { files: (bottle.files ?? []).filter((item) => item.id !== file.id) }), true)}
+          />
         ) : view === "delete" && bottle ? (
           <p className="wrap-anywhere">
             Permanently delete <strong>{bottle.brand} · {bottle.name}</strong>? This also deletes its
@@ -215,7 +240,7 @@ export function BottleSheet({ panel, change, bottles, onAdded }: SheetProps) {
           </form>
         ) : (
           <fieldset className="min-w-0" disabled={!!busy}>
-            <BottleEditor bottle={original} onSave={save} onError={setError} onCompress={(active) => setBusy(active ? "Preparing photo…" : "")} />
+            <BottleEditor bottle={original} onSave={save} onError={setError} onCompress={(active) => setBusy(active ? "Preparing…" : "")} />
           </fieldset>
         )}
       </div>
