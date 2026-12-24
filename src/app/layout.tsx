@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
+import { nameKey, welcomeKey } from "@/lib/profile";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,19 +18,20 @@ export const viewport: Viewport = {
   themeColor: "#000000",
 };
 
-// Read only presentation preferences before the first paint to avoid a dark flash.
-const bootAppearance = `try {
+// Select the right screen and theme before paint. Never put the name in HTML.
+const bootPreferences = `try {
   const data = document.documentElement.dataset;
   const theme = localStorage.getItem("layerly:theme");
   if (theme === "light" || theme === "system") data.theme = theme;
   if (localStorage.getItem("layerly:grayscale") === "false") data.grayscale = "false";
+  if (!localStorage.getItem("${welcomeKey}") && localStorage.getItem("${nameKey}") === null) data.welcome = "true";
 } catch {}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="dark" data-grayscale="true" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootAppearance }} />
+        <script dangerouslySetInnerHTML={{ __html: bootPreferences }} />
       </head>
       <body>
         <AppShell>{children}</AppShell>

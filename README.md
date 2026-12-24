@@ -18,13 +18,17 @@ Open `http://localhost:4137` online once. Allow the service worker to finish cac
 
 Open `/` or `/wardrobe` to see your latest wear in local time and your shelf with current fill levels. **Set weather** is a manual preference shared with Layer Lab. It starts at Hot & humid and stays on this device; Layerly never checks your location or a weather service.
 
+Choose a display name on first launch or skip it. You can edit or clear it in **Settings → Profile**. The greeting uses your local clock. The name and preferences stay in this browser’s localStorage; no account is created. **Settings → About** includes the offline Privacy Policy and Terms of Use and the version from `package.json`. The first version is recorded silently; a change shows a one-time update notice.
+
 With at least two nonempty bottles, Today shows Layer Lab’s top casual recipe for that selection. Tap **View spray map** to check application order, placement and any clash warnings. **Save Combo** keeps the recipe in Layer Lab without changing fill levels. Use Logs to record a wear.
 
 ## Keep your wardrobe
 
 Bottles, WebP photos, wear logs and saved recipes live in this browser’s IndexedDB. Layerly requests persistent storage at startup and when you export a backup. You can also tap **Settings → Storage persistence** to retry. Your browser decides whether to grant it; a denial or unsupported browser won’t prevent a download. Clearing site data, switching origins or using another browser can leave you with an empty wardrobe.
 
-Use **Settings → Export Backup** regularly. Keep the plain JSON file private; it includes photos and notes. **Import / Merge** validates the backup and adds only missing IDs. It never overwrites existing records or repeats stock deductions. **Reset Data** permanently clears all wardrobe records after confirmation, keeping appearance preferences and offline files.
+Use **Settings → Export Backup** regularly. Keep the plain JSON file private; it includes photos, notes and your display name. **Import / Merge** validates the backup and adds only missing IDs. It never overwrites existing records or repeats stock deductions. Older backups without a profile still work.
+
+On a new device, skip the welcome step and import your backup to restore your name. A name you entered or deliberately cleared in Settings takes priority over an imported name. **Reset Data** permanently removes wardrobe records and the name after confirmation, keeping appearance preferences and offline files. Backups you saved elsewhere are unaffected.
 
 ## Checks
 

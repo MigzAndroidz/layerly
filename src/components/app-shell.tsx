@@ -6,7 +6,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAppearance } from "@/lib/appearance";
+import { recordVersion } from "@/lib/profile";
 import { initializeStorage } from "@/lib/storage";
+import { Welcome } from "./profile";
+import { UpdateNotice } from "./ui";
 
 function PerfumeIcon() {
   return (
@@ -46,10 +49,29 @@ function TabBar() {
   );
 }
 
+function useVersionNotice() {
+  const [notice, setNotice] = useState("");
+  const version = process.env.NEXT_PUBLIC_APP_VERSION;
+  useEffect(() => {
+    let timer: number;
+    const frame = requestAnimationFrame(() => {
+      if (!version || !recordVersion(version)) return;
+      setNotice(`Layerly updated to v${version}`);
+      timer = window.setTimeout(() => setNotice(""), 4000);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [version]);
+  return notice;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [storageError, setStorageError] = useState(false);
   const [offlineError, setOfflineError] = useState(false);
   const { theme } = useAppearance();
+  const notice = useVersionNotice();
 
   useEffect(() => {
     initializeStorage().catch(() => setStorageError(true));
@@ -71,6 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
+      <Welcome />
       <a className="skip-link" href="#content">Skip to content</a>
       <main id="content" tabIndex={-1}>
         {offlineError && <p role="alert" className="notice">Offline launch is unavailable. Reload while connected to try again.</p>}
@@ -80,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p>Allow site storage in this browser, then reload to try again.</p>
             <button className="button" onClick={() => location.reload()}>Reload</button>
           </div>
-        ) : children}
+        ) : <UpdateNotice value={notice}>{children}</UpdateNotice>}
       </main>
       <TabBar />
     </MotionConfig>

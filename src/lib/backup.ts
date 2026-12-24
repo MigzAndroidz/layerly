@@ -1,6 +1,7 @@
 import type { Table } from "dexie";
 import { z } from "zod";
 import { db } from "./db";
+import { displayNameSchema, readDisplayName, saveDisplayName } from "./profile";
 import {
   fragranceSchema,
   layeringComboSchema,
@@ -22,6 +23,7 @@ const backupSchema = z.strictObject({
   format: z.literal("layerly"),
   version: z.literal(1),
   exportedAt: z.iso.datetime(),
+  profile: z.strictObject({ displayName: displayNameSchema }).optional(),
   fragrances: z.array(portableFragrance),
   wear_logs: z.array(wearLogSchema),
   layering_combos: z.array(layeringComboSchema),
@@ -77,6 +79,7 @@ export async function exportBackup(): Promise<string> {
     format: "layerly",
     version: 1,
     exportedAt: new Date().toISOString(),
+    profile: { displayName: readDisplayName() ?? "" },
     fragrances,
     wear_logs,
     layering_combos,
@@ -106,7 +109,7 @@ export async function importBackup(json: string) {
   for (const { photo, ...bottle } of backup.fragrances) {
     bottles.push(photo ? { ...bottle, photo: await decodePhoto(photo) } : bottle);
   }
-  return db.transaction("rw", db.fragrances, db.wear_logs, db.layering_combos, async () => {
+  const result = await db.transaction("rw", db.fragrances, db.wear_logs, db.layering_combos, async () => {
     const fragrances = await addMissing(db.fragrances, bottles);
     const wearLogs = await addMissing(db.wear_logs, backup.wear_logs);
     const layeringCombos = await addMissing(db.layering_combos, backup.layering_combos);
@@ -114,13 +117,21 @@ export async function importBackup(json: string) {
     const skipped = bottles.length + backup.wear_logs.length + backup.layering_combos.length - added;
     return { fragrances, wearLogs, layeringCombos, added, skipped };
   });
+  // localStorage cannot join an IndexedDB transaction. Only touch it after
+  // commit, and report a blocked write separately from record failures.
+  const name = backup.profile?.displayName;
+  if (name && readDisplayName() === null) {
+    return { ...result, profile: saveDisplayName(name) ? "restored" : "blocked" };
+  }
+  return { ...result, profile: "unchanged" };
 }
 
-/** Call after explicit user confirmation. Keep offline assets and preferences intact. */
-export function resetData() {
-  return db.transaction("rw", db.fragrances, db.wear_logs, db.layering_combos, async () => {
+/** Keep offline assets, appearance, welcome and version preferences intact. */
+export async function resetData() {
+  await db.transaction("rw", db.fragrances, db.wear_logs, db.layering_combos, async () => {
     await db.wear_logs.clear();
     await db.layering_combos.clear();
     await db.fragrances.clear();
   });
+  return { profileReset: readDisplayName() === null || saveDisplayName(null) };
 }

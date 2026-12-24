@@ -4,7 +4,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Plus, Search, SearchX, X } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { useWeather, WeatherPill } from "@/components/layer-lab/context-pill";
-import { Button, cn, EmptyState, Page, PageSkeleton } from "@/components/ui";
+import { Greeting } from "@/components/profile";
+import { Button, cn, EmptyState, Page, Skeleton } from "@/components/ui";
 import { BottleImage, StillLife } from "@/components/wardrobe/artwork";
 import { BottleSheet, type Panel } from "@/components/wardrobe/bottle-sheet";
 import { accordFilters, emptyFilters, filterBottles, formatGridFill } from "@/components/wardrobe/collection";
@@ -59,7 +60,18 @@ export default function WardrobePage() {
   const [filters, setFilters] = useState(emptyFilters);
   const [panel, setPanel] = useState<Panel>({ view: "add", open: false });
   const accords = useMemo(() => bottles ? accordFilters(bottles) : [], [bottles]);
-  if (!bottles) return <PageSkeleton />;
+  if (!bottles) {
+    return (
+      <Page title="Today" showWordmark subtitle={<Greeting />}>
+        <div role="status" className="space-y-4">
+          <span className="sr-only">Loading wardrobe…</span>
+          <Skeleton className="h-56 rounded-3xl" />
+          <Skeleton className="h-8 w-36" />
+          <Skeleton className="h-12" />
+        </div>
+      </Page>
+    );
+  }
 
   const accord = accords.some(([key]) => key === filters.accord) ? filters.accord : "";
   const visible = filterBottles(bottles, { ...filters, accord });
@@ -69,6 +81,7 @@ export default function WardrobePage() {
     <Page
       title="Today"
       showWordmark
+      subtitle={<Greeting />}
       titleAction={bottles.length > 0 && <WeatherPill value={weather} caption="Set weather" />}
       actions={bottles.length > 0 && <Button onClick={add}><Plus aria-hidden size={18} /> Add bottle</Button>}
     >

@@ -14,6 +14,7 @@ import {
   updateLayeringCombo,
   updateWearLog,
 } from "./db";
+import { nameKey, readDisplayName, saveDisplayName, welcomeKey } from "./profile";
 import {
   MAX_PHOTO_BYTES,
   type FragranceInput,
@@ -157,6 +158,16 @@ it("requires 2–3 distinct owned bottles and cascades only linked records", asy
 });
 
 describe("backups", () => {
+  beforeEach(() => {
+    const values = new Map<string, string>();
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+      removeItem: (key: string) => values.delete(key),
+    });
+  });
+
   async function seed() {
     const a = await createFragrance({ ...bottle, photo, isClone: true, inspiredBy: "Original", batchCode: "21" });
     const b = await createFragrance({ ...bottle, name: "Rain" });
@@ -169,12 +180,45 @@ describe("backups", () => {
   it("round-trips every table, notes and exact photo bytes without replaying stock changes", async () => {
     const { id, json } = await seed();
     await resetData();
-    expect(await importBackup(json)).toEqual({ fragrances: 2, wearLogs: 1, layeringCombos: 1, added: 4, skipped: 0 });
+    expect(await importBackup(json)).toEqual({ fragrances: 2, wearLogs: 1, layeringCombos: 1, added: 4, skipped: 0, profile: "unchanged" });
     const restored = await db.fragrances.get(id);
     expect(restored?.remainingPct).toBe(99);
     expect(restored?.photo?.type).toBe("image/webp");
     expect(await restored?.photo?.arrayBuffer()).toEqual(await photo.arrayBuffer());
     expect(JSON.parse(await exportBackup())).toEqual({ ...JSON.parse(json), exportedAt: expect.any(String) });
+  });
+
+  it("restores a name after skipping or resetting, without undoing local edits or a clear", async () => {
+    saveDisplayName("  Miguel  ");
+    const json = await exportBackup();
+    expect(JSON.parse(json).profile).toEqual({ displayName: "Miguel" });
+    localStorage.setItem(welcomeKey, "true");
+    localStorage.setItem("layerly_last_version", "0.2.0");
+    await resetData();
+    expect(localStorage.getItem(nameKey)).toBeNull();
+    expect(localStorage.getItem(welcomeKey)).toBe("true");
+    expect(localStorage.getItem("layerly_last_version")).toBe("0.2.0");
+    expect((await importBackup(json)).profile).toBe("restored");
+    expect(readDisplayName()).toBe("Miguel");
+    for (const name of ["Migz", ""]) {
+      saveDisplayName(name);
+      expect((await importBackup(json)).profile).toBe("unchanged");
+      expect(readDisplayName()).toBe(name);
+    }
+  });
+
+  it("accepts older backups without a profile and reports blocked profile writes separately", async () => {
+    saveDisplayName("Miguel");
+    const { json } = await seed();
+    const old = JSON.parse(json);
+    delete old.profile;
+    await resetData();
+    expect((await importBackup(JSON.stringify(old))).added).toBe(4);
+    expect(readDisplayName()).toBeNull();
+    await resetData();
+    vi.spyOn(localStorage, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    expect(await importBackup(json)).toMatchObject({ added: 4, profile: "blocked" });
+    expect(readDisplayName()).toBeNull();
   });
 
   it("keeps local edits on conflicts, fills gaps and permits repeated imports", async () => {
@@ -194,6 +238,12 @@ describe("backups", () => {
     await expect(importBackup("{")).rejects.toThrow();
     for (const patch of [
       { version: 2 },
+      { profile: null },
+      { profile: {} },
+      { profile: { displayName: 42 } },
+      { profile: { displayName: "a".repeat(41) } },
+      { profile: { displayName: "one\ntwo" } },
+      { profile: { displayName: "Miguel", extra: true } },
       { fragrances: [first, first, second] },
       { fragrances: [first] },
       { fragrances: [{ ...first, remainingPct: -1 }, second] },
@@ -207,14 +257,17 @@ describe("backups", () => {
   });
 
   it("rolls back all tables on a late reset or import failure", async () => {
+    saveDisplayName("Miguel");
     const { json } = await seed();
     vi.spyOn(db.fragrances, "clear").mockImplementationOnce(() => { throw new Error("reset failed"); });
     await expect(resetData()).rejects.toThrow("reset failed");
+    expect(readDisplayName()).toBe("Miguel");
     expect(await db.wear_logs.count()).toBe(1);
     expect(await db.layering_combos.count()).toBe(1);
     await resetData();
     vi.spyOn(db.layering_combos, "bulkAdd").mockImplementationOnce(() => { throw new Error("quota"); });
     await expect(importBackup(json)).rejects.toThrow("quota");
+    expect(readDisplayName()).toBeNull();
     expect(await db.fragrances.count()).toBe(0);
     expect(await db.wear_logs.count()).toBe(0);
   });

@@ -67,6 +67,9 @@
 }
 
 @layer components {
+  /* The head script chooses one screen before React hydrates. */
+  :root:not([data-welcome]) .welcome,
+  :root[data-welcome] :is(.skip-link, #content, .tab-bar) { display: none; }
   .surface {
     background-color: var(--card);
     border: 1px solid var(--hairline);
@@ -129,6 +132,7 @@
     color: var(--secondary);
     font-size: .9375rem;
     margin: -.875rem 0 1.25rem;
+    overflow-wrap: anywhere;
   }
   .tab-bar {
     position: fixed;

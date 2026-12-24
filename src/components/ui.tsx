@@ -4,13 +4,15 @@ import { clsx, type ClassValue } from "clsx";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { X } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { useRef, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useRef, type ComponentProps, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { Drawer } from "vaul";
 
 export function cn(...classes: ClassValue[]) {
   return twMerge(clsx(classes));
 }
+
+export const UpdateNotice = createContext("");
 
 type PageProps = {
   title: string;
@@ -23,6 +25,7 @@ type PageProps = {
 };
 
 export function Page({ title, titleAction, showWordmark, subtitle, actions, children, className }: PageProps) {
+  const notice = useContext(UpdateNotice);
   const { scrollY } = useScroll();
   const large = useTransform(scrollY, [0, 42], [1, 0]);
   const brand = useTransform(scrollY, [16, 45], [1, 0]);
@@ -32,11 +35,14 @@ export function Page({ title, titleAction, showWordmark, subtitle, actions, chil
       <title>{`${title} — Layerly`}</title>
       <header className={cn("toolbar backdrop-blur-xl", titleAction && "bg-canvas")}>
         <div className="page-width flex items-center justify-between gap-2">
-          <div aria-hidden="true" className="flex min-w-0 items-center gap-2">
-            <span className="brand-mark" />
+          <div className="flex min-w-0 items-center gap-2">
+            <span aria-hidden className="brand-mark" />
             <div className="grid min-w-0">
-              {showWordmark && <motion.span className="brand" style={{ opacity: brand }}>Layerly</motion.span>}
-              <motion.span className="compact-title" style={{ opacity: compact }}>{title}</motion.span>
+              <div role="status">
+                {notice && <span className="block rounded-2xl bg-pill px-3 py-1.5 text-center text-[.8125rem] leading-tight font-medium text-balance">{notice}</span>}
+              </div>
+              {!notice && showWordmark && <motion.span aria-hidden className="brand" style={{ opacity: brand }}>Layerly</motion.span>}
+              {!notice && <motion.span aria-hidden className="compact-title" style={{ opacity: compact }}>{title}</motion.span>}
             </div>
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

@@ -4,7 +4,9 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Check, ChevronRight, Download, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ZodError } from "zod";
+import { About } from "@/components/about";
 import { AppearanceControls } from "@/components/appearance-controls";
+import { ProfileCard } from "@/components/profile";
 import { Button, Page, Sheet, Skeleton } from "@/components/ui";
 import { downloadBackup, importBackup, resetData } from "@/lib/backup";
 import { db } from "@/lib/db";
@@ -144,13 +146,14 @@ export default function SettingsPage() {
   return (
     <Page title="Settings">
       <div className="grid gap-4">
+        <ProfileCard />
         <AppearanceControls />
         <div className="grid gap-4 md:grid-cols-2">
           <StorageCard counts={counts} {...device} />
           <section aria-labelledby="backup" className="surface rounded-3xl p-5">
             <h2 id="backup" className="text-xl font-semibold tracking-tight">Backup &amp; restore</h2>
             <p className="mt-1 text-sm text-secondary">
-              Save bottles, photos, wears and combos in one JSON file. Merging adds missing records and keeps your local edits.
+              Save bottles, photos, wears, combos and your display name in one JSON file. Merging adds missing records and keeps local edits, including a name you cleared.
             </p>
             <div className="mt-5 grid gap-2">
               <Button disabled={!!busy} onClick={() => run("export", async () => {
@@ -172,7 +175,9 @@ export default function SettingsPage() {
                   event.target.value = "";
                   if (file) void run("import", async () => {
                     const result = await importBackup(await file.text());
-                    return `Added ${result.added} (${summary(result.fragrances, result.wearLogs, result.layeringCombos)}). Skipped ${result.skipped} existing.`;
+                    const profile = result.profile === "restored" ? " Display name restored."
+                      : result.profile === "blocked" ? " Couldn’t save your display name. Check site storage." : "";
+                    return `Added ${result.added} (${summary(result.fragrances, result.wearLogs, result.layeringCombos)}). Skipped ${result.skipped} existing.${profile}`;
                   });
                 }}
               />
@@ -186,18 +191,19 @@ export default function SettingsPage() {
             </div>
           </section>
         </div>
+        <About />
       </div>
       <Sheet
         open={confirm}
         onOpenChange={(open) => { if (!busy) setConfirm(open); }}
         title="Reset all data?"
-        description="This permanently deletes all bottles, photos, maturation notes, wear logs and saved combos on this device. Your appearance settings stay."
+        description="This permanently deletes all bottles, photos, maturation notes, wear logs, saved combos and your display name on this device. Your appearance settings stay."
         footer={
           <div className="flex gap-2">
             <Button variant="secondary" disabled={!!busy} onClick={() => setConfirm(false)}>Cancel</Button>
             <Button className="grow" disabled={!!busy} onClick={() => run("reset", async () => {
-              await resetData();
-              return "All wardrobe data deleted.";
+              const { profileReset } = await resetData();
+              return profileReset ? "Wardrobe and display name deleted." : "Wardrobe deleted. Couldn’t clear your display name. Check site storage.";
             })}>
               {busy === "reset" ? "Deleting…" : "Delete all data"}
             </Button>
