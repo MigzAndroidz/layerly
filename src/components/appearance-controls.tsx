@@ -6,7 +6,7 @@ import { useAppearance } from "@/lib/appearance";
 export function AppearanceControls() {
   const { theme, setTheme, grayscale, setGrayscale } = useAppearance();
   return (
-    <section aria-labelledby="appearance" className="grid gap-5 rounded-3xl bg-card p-5 md:grid-cols-2">
+    <section aria-labelledby="appearance" className="surface grid gap-5 rounded-3xl p-5 md:grid-cols-2">
       <h2 id="appearance" className="text-xl font-semibold tracking-tight md:col-span-2">Appearance</h2>
       <div>
         <p className="mb-2 text-sm font-medium text-secondary">Theme</p>

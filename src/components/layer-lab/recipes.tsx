@@ -30,13 +30,9 @@ function dose(steps: SprayStep[], bottles: Bottles) {
 function Match({ score }: { score: number }) {
   return (
     <span className="relative grid size-[5.5rem] shrink-0 place-content-center text-center">
-      <svg className="absolute inset-0" aria-hidden viewBox="0 0 100 100" fill="none" stroke="currentColor">
-        {Array.from({ length: 12 }, (_, i) => (
-          <ellipse
-            key={i} cx="50" cy="50" rx="48" ry="35"
-            transform={`rotate(${i * 7 - 72} 50 50)`} opacity={0.12 + i * 0.045} strokeWidth=".8"
-          />
-        ))}
+      <svg className="absolute inset-0 size-full" aria-hidden viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="5">
+        <circle cx="50" cy="50" r="46" strokeOpacity=".14" />
+        <circle cx="50" cy="50" r="46" transform="rotate(-90 50 50)" pathLength="100" strokeDasharray={`${score} 100`} />
       </svg>
       <span className="text-xl leading-6 font-semibold tracking-tight">{score}%</span>
       <span className="text-xs text-secondary">match</span>
@@ -57,7 +53,7 @@ export function RecipeCard({ recipe, bottles, saved, showContext, onOpen }: {
     <button
       type="button"
       aria-haspopup="dialog"
-      className="flex w-full min-w-0 flex-col rounded-3xl border border-hairline bg-card px-5 pt-4 text-left transition hover:border-muted active:scale-[.985]"
+      className="surface flex w-full min-w-0 flex-col rounded-3xl px-5 pt-4 text-left transition hover:border-muted active:scale-[.985]"
       onClick={onOpen}
     >
       <span className="flex w-full items-center justify-between gap-2 text-sm font-medium text-secondary">
@@ -194,7 +190,7 @@ export function RecipeSheet({ open, onClose, recipe, bottles, savedId }: {
     >
       {recipe && (
         <>
-          <div className="flex items-center justify-between rounded-3xl bg-card px-5 py-2">
+          <div className="surface flex items-center justify-between rounded-3xl px-5 py-2">
             <div className="text-sm text-secondary">
               <p className="mb-2 text-lg font-semibold tracking-tight text-primary">{recipe.score}% match</p>
               <p>{weatherLabels[recipe.weather]}</p>

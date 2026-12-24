@@ -21,27 +21,19 @@ const timeLabel = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: 
 
 function WearRow({ log, bottle, onEdit }: { log: WearLog; bottle?: Fragrance; onEdit: () => void }) {
   const PeriodIcon = log.period === "SOTD" ? Sun : Moon;
+  const wornAt = new Date(log.wornAt);
   const tags = [
     log.weather && weatherLabels[log.weather],
     log.occasion && occasionLabels[log.occasion],
     log.mlPerSpray !== undefined && `${formatMl(log.deductedMl)} deducted`,
   ].filter(Boolean);
   return (
-    <li className="relative min-w-0 p-5 sm:p-6">
+    <li className="surface relative min-w-0 rounded-3xl p-5 sm:p-6">
       <div className="flex items-center gap-2 pr-10 text-sm font-medium">
         <PeriodIcon size={17} aria-hidden />
         {log.period}
-        <time className="text-secondary" dateTime={log.wornAt}>{timeLabel.format(new Date(log.wornAt))}</time>
+        <time className="text-secondary" dateTime={log.wornAt}>{timeLabel.format(wornAt)}</time>
       </div>
-      <Button
-        iconOnly
-        variant="secondary"
-        aria-label={`Edit wear of ${bottle?.name ?? "fragrance"}`}
-        className="absolute right-4 top-4"
-        onClick={onEdit}
-      >
-        <Pencil size={17} aria-hidden />
-      </Button>
       <h3 className="mt-3 pr-10 text-xl leading-tight font-semibold tracking-tight wrap-anywhere">
         {bottle?.name ?? "Unknown fragrance"}
       </h3>
@@ -67,6 +59,17 @@ function WearRow({ log, bottle, onEdit }: { log: WearLog; bottle?: Fragrance; on
         </div>
       )}
       {log.notes && <p className="mt-3 line-clamp-3 text-sm whitespace-pre-wrap text-secondary wrap-anywhere">{log.notes}</p>}
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`Edit wear of ${bottle?.name ?? "fragrance"}, ${dateLabel.format(wornAt)} at ${timeLabel.format(wornAt)}`}
+        className="absolute inset-0 rounded-3xl transition-colors hover:bg-primary/5 active:bg-primary/10"
+        onClick={onEdit}
+      >
+        <span className="absolute right-4 top-4 grid size-9 place-items-center rounded-full bg-pill text-primary">
+          <Pencil size={17} strokeWidth={2.25} aria-hidden />
+        </span>
+      </button>
     </li>
   );
 }
@@ -146,7 +149,7 @@ export default function LogsPage() {
               <h2 className="text-sm font-semibold text-secondary md:pt-6">
                 <time dateTime={day}>{dateLabel.format(new Date(entries[0].wornAt))}</time>
               </h2>
-              <ol className="min-w-0 divide-y divide-hairline rounded-3xl bg-card">
+              <ol className="grid min-w-0 gap-3">
                 {entries.map((log) => (
                   <WearRow key={log.id} log={log} bottle={byId.get(log.fragranceId)} onEdit={() => startWear(log)} />
                 ))}

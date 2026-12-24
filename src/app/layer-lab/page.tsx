@@ -68,8 +68,7 @@ export default function LayerLabPage() {
       subtitle={showSaved ? "Your saved recipes, kept on this device." : "Pair your bottles, from base to accent."}
       actions={
         <Button
-          variant="secondary"
-          className="min-h-11 px-4 text-sm"
+          variant={showSaved ? "primary" : "secondary"}
           onClick={() => {
             setSheet(undefined);
             setShowSaved(!showSaved);

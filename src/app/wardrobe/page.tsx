@@ -6,7 +6,7 @@ import { memo, useMemo, useState } from "react";
 import { Button, cn, EmptyState, Page, PageSkeleton } from "@/components/ui";
 import { BottleImage, StillLife } from "@/components/wardrobe/artwork";
 import { BottleSheet, type Panel } from "@/components/wardrobe/bottle-sheet";
-import { accordFilters, emptyFilters, filterBottles, formatFill } from "@/components/wardrobe/collection";
+import { accordFilters, emptyFilters, filterBottles, formatGridFill } from "@/components/wardrobe/collection";
 import { db } from "@/lib/db";
 import type { Fragrance } from "@/lib/schemas";
 
@@ -14,7 +14,7 @@ const BottleCard = memo(function BottleCard({ bottle, change }: { bottle: Fragra
   return (
     <button
       type="button"
-      className="flex min-w-0 flex-col rounded-3xl bg-card p-2 text-left transition hover:bg-pill active:scale-[.98]"
+      className="surface flex min-w-0 flex-col rounded-3xl p-2 text-left transition hover:bg-pill active:scale-[.98]"
       onClick={() => change({ view: "details", bottle, open: true })}
     >
       <span className="relative block aspect-[1.1] w-full overflow-hidden rounded-[1.1rem] bg-radial-[at_50%_70%] from-primary/15 to-primary/[.025]">
@@ -30,7 +30,7 @@ const BottleCard = memo(function BottleCard({ bottle, change }: { bottle: Fragra
         <span className="mt-0.5 mb-3 line-clamp-2 text-[1.0625rem] leading-5 font-semibold tracking-tight wrap-anywhere sm:text-lg">{bottle.name}</span>
         <span className="mt-auto flex items-center justify-between gap-1 text-xs font-medium text-secondary">
           {bottle.concentration}
-          <span className="text-primary">{formatFill(bottle.remainingPct)}<span className="sr-only"> remaining</span></span>
+          <span className="text-primary">{formatGridFill(bottle.remainingPct)}<span className="sr-only"> remaining</span></span>
         </span>
         <span className="mt-2 h-1 overflow-hidden rounded-full bg-primary/15">
           <span className="block h-full rounded-full bg-primary" style={{ width: `${bottle.remainingPct}%` }} />
@@ -72,7 +72,7 @@ export default function WardrobePage() {
           <span role="status">{visible.length === bottles.length ? count : `${visible.length} of ${count}`}</span>
         </div>
       ) : count}
-      actions={bottles.length > 0 && <Button onClick={add} className="px-4 text-sm"><Plus aria-hidden size={18} /> Add bottle</Button>}
+      actions={bottles.length > 0 && <Button onClick={add}><Plus aria-hidden size={18} /> Add bottle</Button>}
     >
       {!bottles.length ? (
         <EmptyState
@@ -83,7 +83,7 @@ export default function WardrobePage() {
         />
       ) : (
         <>
-          <div className="flex items-center gap-3 rounded-2xl bg-card pr-1 pl-4 focus-within:ring-2 focus-within:ring-primary">
+          <div className="surface flex items-center gap-3 rounded-2xl pr-1 pl-4 focus-within:ring-2 focus-within:ring-primary">
             <Search aria-hidden className="shrink-0 text-secondary" size={19} />
             <input
               type="search"

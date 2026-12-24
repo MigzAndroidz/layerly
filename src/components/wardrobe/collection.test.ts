@@ -3,7 +3,7 @@ import { afterAll, expect, it } from "vitest";
 import { addMaturationNote, createFragrance, db, updateFragrance } from "../../lib/db";
 import { fragranceSchema } from "../../lib/schemas";
 import { initialFill, readBottleInput } from "./bottle-input";
-import { accordFilters, emptyFilters, filterBottles, formatFill, parseTags } from "./collection";
+import { accordFilters, emptyFilters, filterBottles, formatFill, formatGridFill, parseTags } from "./collection";
 
 function editor() {
   const form = new FormData();
@@ -66,7 +66,8 @@ it("combines accent-insensitive search, exact accord chips and clone filtering",
   });
   const other = { ...bottle, id: crypto.randomUUID(), isClone: false, accords: ["green", "fresh spicy"] };
   const bottles = [bottle, other];
-  expect(accordFilters(bottles).map(([key]) => key)).toEqual(["fresh", "fresh spicy", "green"]);
+  expect(accordFilters(bottles)).toEqual([["fresh", "Fresh"], ["fresh spicy", "Fresh Spicy"], ["green", "Green"]]);
+  expect(other.accords).toEqual(["green", "fresh spicy"]);
   expect(filterBottles(bottles, { ...emptyFilters, accord: "fresh" })).toEqual([bottle]);
   expect(filterBottles(bottles, { query: "orangE the maison NIGHT", accord: "green", clones: true })).toEqual([]);
   expect(filterBottles(bottles, { query: "orange thE MAISON nuit", accord: "green", clones: true })).toEqual([bottle]);
@@ -74,4 +75,5 @@ it("combines accent-insensitive search, exact accord chips and clone filtering",
 
 it("keeps near-empty and nearly-full amounts distinct from zero and full", () => {
   expect([0, 0.01, 46.26, 99.99, 100].map(formatFill)).toEqual(["0%", "<0.1%", "46.3%", ">99.9%", "100%"]);
+  expect([0, 0.01, 46.26, 79.52, 99.99, 100].map(formatGridFill)).toEqual(["0%", "<1%", "46%", "80%", ">99%", "100%"]);
 });
