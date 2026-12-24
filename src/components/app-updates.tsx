@@ -1,18 +1,18 @@
 "use client";
 
-import { ArrowDownCircle, RefreshCw } from "lucide-react";
+import { ArrowDownCircle } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { watchUpdates, type UpdateStatus } from "@/lib/updates";
 import { Button } from "./ui";
 
 const messages: Record<UpdateStatus, string> = {
   unsupported: "Updates aren’t available in this browser.",
-  checking: "Checking…",
-  current: "Layerly is up to date.",
+  checking: "Checking for updates…",
+  current: `You’re on the latest version,\nv${process.env.NEXT_PUBLIC_APP_VERSION}.`,
   offline: "You’re offline. Connect to check again.",
   error: "Couldn’t check for updates. Try again.",
   unavailable: "Couldn’t prepare offline access. Try again.",
-  ready: "Update ready",
+  ready: "Update ready.\nTap to review.",
   applying: "Updating…",
   retry: "Couldn’t apply the update. Try again.",
   reload: "Reload to finish updating.",
@@ -22,24 +22,9 @@ const Updates = createContext<{ status: UpdateStatus; check: () => void }>({
   status: "checking", check: () => {},
 });
 
-export function CheckForUpdates() {
+export function useAppUpdates() {
   const { status, check } = useContext(Updates);
-  return (
-    <button
-      type="button"
-      className="flex min-h-13 w-full items-center justify-between gap-3 py-3 text-left"
-      disabled={status === "unsupported" || status === "checking" || status === "applying"}
-      aria-label="Check for updates"
-      aria-describedby="update-status"
-      onClick={check}
-    >
-      <span>
-        Check for updates
-        <span id="update-status" role="status" className="mt-0.5 block text-sm text-secondary">{messages[status]}</span>
-      </span>
-      <RefreshCw size={18} aria-hidden className={status === "checking" ? "motion-safe:animate-spin" : "text-secondary"} />
-    </button>
-  );
+  return { status, check, message: messages[status] };
 }
 
 export function AppUpdates({ children }: { children: ReactNode }) {

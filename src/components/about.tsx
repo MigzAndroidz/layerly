@@ -1,13 +1,16 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import { useState } from "react";
-import { CheckForUpdates } from "./app-updates";
+import { ChevronRight, CloudDownload, FileText, RefreshCw, ShieldCheck, type LucideIcon } from "lucide-react";
+import { useId, useState } from "react";
+import type { UpdateStatus } from "@/lib/updates";
+import { useAppUpdates } from "./app-updates";
 import { BrandMark, Sheet } from "./ui";
 
 const documents = [
   {
     title: "Privacy Policy",
+    icon: ShieldCheck,
+    summary: "How Layerly keeps your data on this device.",
     sections: [
       ["What stays here", "This browser stores your bottles, photos, files, notes, wear logs and saved combos in IndexedDB. Your optional display name and preferences live in localStorage. Layerly has no account, app backend, tracking or automatic cloud uploads."],
       ["When you’re online", "Your browser requests static files to load Layerly and check for updates. The host may log normal request details like your IP address and browser type. Layerly doesn’t send your wardrobe, photos, files or display name with those requests."],
@@ -17,6 +20,8 @@ const documents = [
   },
   {
     title: "Terms of Use",
+    icon: FileText,
+    summary: "Guidelines for using Layerly and its suggestions.",
     sections: [
       ["Using Layerly", "Use Layerly to organize your fragrances and record wears. Only add photos, files and other content you have permission to use."],
       ["Fragrance suggestions", "Pairings, spray counts and fill estimates are guides, not guarantees or medical advice. Follow the product instructions and avoid ingredients you’re sensitive to."],
@@ -25,15 +30,53 @@ const documents = [
   },
 ];
 
+function AboutAction({ title, icon: Icon, summary, onClick, updateStatus }: {
+  title: string;
+  icon: LucideIcon;
+  summary: string;
+  onClick: () => void;
+  updateStatus?: UpdateStatus;
+}) {
+  const id = useId();
+  const detail = updateStatus ? "update-status" : id;
+  return (
+    <button
+      type="button"
+      className="flex w-full items-start gap-3 rounded-[1.25rem] bg-canvas p-4 text-left transition-colors enabled:active:bg-pill disabled:opacity-100"
+      aria-label={title}
+      aria-describedby={detail}
+      aria-haspopup={updateStatus ? undefined : "dialog"}
+      disabled={updateStatus === "unsupported" || updateStatus === "checking" || updateStatus === "applying"}
+      onClick={onClick}
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-pill">
+        <Icon size={19} aria-hidden />
+      </span>
+      <span className="min-w-0 grow">
+        <span className="block font-bold tracking-tight">{title}</span>
+        <span id={detail} role={updateStatus ? "status" : undefined} className="mt-0.5 block text-sm whitespace-pre-line text-secondary">
+          {summary}
+        </span>
+      </span>
+      <span className="shrink-0 self-center text-secondary">
+        {updateStatus
+          ? <RefreshCw size={18} aria-hidden className={updateStatus === "checking" ? "motion-safe:animate-spin" : undefined} />
+          : <ChevronRight size={18} aria-hidden />}
+      </span>
+    </button>
+  );
+}
+
 export function About() {
   const [selected, setSelected] = useState(documents[0]);
   const [open, setOpen] = useState(false);
+  const { status, check, message } = useAppUpdates();
   return (
     <section aria-labelledby="about">
       <h2 id="about" className="mt-2 mb-2 px-2 text-xs font-semibold tracking-widest text-secondary uppercase">About</h2>
       <div className="surface rounded-3xl p-4">
-        <div className="flex items-center gap-5 px-1 pt-1 pb-5">
-          <BrandMark className="h-18 w-14 shrink-0" />
+        <div className="flex items-center gap-5 px-2 pt-2 pb-6">
+          <BrandMark className="h-23 w-18 shrink-0" />
           <div className="min-w-0 text-sm text-secondary">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-xl font-bold tracking-tight text-primary">Layerly</h3>
@@ -43,18 +86,22 @@ export function About() {
             <p className="mt-2">Made by <span className="font-semibold text-primary">Miguel Lawrence</span></p>
           </div>
         </div>
-        <div className="rounded-2xl bg-canvas px-4">
-          <CheckForUpdates />
+        <div className="grid gap-4">
+          <AboutAction
+            title="Check for updates"
+            icon={CloudDownload}
+            summary={message}
+            onClick={check}
+            updateStatus={status}
+          />
           {documents.map((doc) => (
-            <button
+            <AboutAction
               key={doc.title}
-              className="flex min-h-13 w-full items-center justify-between gap-2 border-hairline text-left [&+button]:border-t"
-              aria-haspopup="dialog"
+              title={doc.title}
+              icon={doc.icon}
+              summary={doc.summary}
               onClick={() => { setSelected(doc); setOpen(true); }}
-            >
-              {doc.title}
-              <ChevronRight size={17} aria-hidden className="text-secondary" />
-            </button>
+            />
           ))}
         </div>
       </div>
