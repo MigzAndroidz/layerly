@@ -9,6 +9,14 @@ export async function isStoragePersisted(): Promise<boolean> {
   }
 }
 
+export function canRequestPersistence(): boolean {
+  try {
+    return typeof globalThis.navigator?.storage?.persist === "function";
+  } catch {
+    return false;
+  }
+}
+
 export async function requestStoragePersistence(): Promise<boolean> {
   if (await isStoragePersisted()) return true;
   try {
@@ -30,7 +38,7 @@ export function initializeStorage(): Promise<boolean> {
 
 export async function storageStatus() {
   // Wait for any startup permission request before reporting its result.
-  const persisted = await (opening ?? isStoragePersisted());
+  const persisted = await (opening ?? isStoragePersisted()).catch(() => false);
   try {
     const estimate = await globalThis.navigator?.storage?.estimate?.();
     return { persisted, usage: estimate?.usage, quota: estimate?.quota };

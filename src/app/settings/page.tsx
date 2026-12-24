@@ -1,14 +1,14 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Download, Trash2, Upload } from "lucide-react";
+import { Check, ChevronRight, Download, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ZodError } from "zod";
 import { AppearanceControls } from "@/components/appearance-controls";
 import { Button, Page, Sheet, Skeleton } from "@/components/ui";
 import { downloadBackup, importBackup, resetData } from "@/lib/backup";
 import { db } from "@/lib/db";
-import { storageStatus } from "@/lib/storage";
+import { canRequestPersistence, requestStoragePersistence, storageStatus } from "@/lib/storage";
 
 function size(bytes: number) {
   const units = ["B", "KB", "MB", "GB", "TB"];
@@ -20,8 +20,9 @@ function size(bytes: number) {
   return `${Number(bytes.toFixed(1))} ${units[i]}`;
 }
 
-function StorageCard({ counts }: { counts?: string }) {
+function useDeviceStorage(counts?: string) {
   const [storage, setStorage] = useState<Awaited<ReturnType<typeof storageStatus>>>();
+  const [request, setRequest] = useState<"pending" | "granted" | "denied">();
   useEffect(() => {
     if (!counts) return;
     let active = true;
@@ -38,29 +39,53 @@ function StorageCard({ counts }: { counts?: string }) {
     };
   }, [counts]);
 
+  async function requestPersistence() {
+    if (request === "pending" || !canRequestPersistence()) return;
+    setRequest("pending");
+    setRequest(await requestStoragePersistence() ? "granted" : "denied");
+  }
+
+  return { storage, request, requestPersistence };
+}
+
+function StorageCard({ counts, storage, request, requestPersistence }: { counts?: string } & ReturnType<typeof useDeviceStorage>) {
+  const granted = request === "granted" || storage?.persisted;
+  const supported = canRequestPersistence();
+  const pending = request === "pending";
+  const status = pending ? "Requesting…" : granted ? "Granted" : !supported ? "Unsupported"
+    : request === "denied" ? "Not granted" : "Best effort";
+
   return (
-    <section aria-labelledby="storage" className="rounded-3xl bg-card p-5">
+    <section aria-labelledby="storage" className="surface rounded-3xl p-5">
       <h2 id="storage" className="text-xl font-semibold tracking-tight">On this device</h2>
       <p className="mt-1 text-sm text-secondary">{counts ?? "Counting records…"}</p>
       {storage ? (
         <>
-          <dl className="my-4 divide-y divide-hairline text-sm">
-            <div className="flex justify-between gap-2 py-3">
-              <dt>Estimated site usage</dt>
-              <dd className="text-right font-semibold">
-                {storage.usage === undefined ? "Unavailable" : size(storage.usage)}
-                {storage.usage !== undefined && !!storage.quota && ` of ${size(storage.quota)}`}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2 py-3">
-              <dt>Storage persistence</dt>
-              <dd className="font-semibold">{storage.persisted ? "Granted" : "Best effort"}</dd>
-            </div>
-          </dl>
-          <p className="text-sm text-secondary">
-            {storage.persisted
-              ? "Clearing site data still removes your wardrobe."
-              : "Your browser may clear this site when space is low."} Export a backup regularly.
+          <p className="mt-4 flex justify-between gap-2 border-b border-hairline py-3 text-sm">
+            Estimated site usage
+            <span className="text-right font-semibold">
+              {storage.usage === undefined ? "Unavailable" : size(storage.usage)}
+              {storage.usage !== undefined && !!storage.quota && ` of ${size(storage.quota)}`}
+            </span>
+          </p>
+          <button
+            type="button"
+            aria-disabled={pending || granted || !supported}
+            aria-describedby="persistence-help"
+            className="mb-2 flex min-h-12 w-full items-center justify-between gap-2 text-left text-sm aria-disabled:cursor-default"
+            onClick={() => { if (!granted) void requestPersistence(); }}
+          >
+            Storage persistence
+            <span className="flex items-center gap-1 font-semibold" aria-live="polite">
+              {status}
+              {!pending && (granted ? <Check size={16} aria-hidden /> : supported && <ChevronRight size={16} aria-hidden />)}
+            </span>
+          </button>
+          <p id="persistence-help" className="text-sm text-secondary">
+            {granted ? "Clearing site data still removes your wardrobe."
+              : !supported ? "This browser can’t request persistent storage."
+              : request === "denied" ? "Your browser may clear data when space is low. Tap to retry."
+              : "Request persistence to help protect your wardrobe when space is low."} Export a backup regularly.
           </p>
         </>
       ) : <Skeleton className="mt-5 h-28 bg-pill" />}
@@ -100,6 +125,7 @@ export default function SettingsPage() {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState<Action>();
   const [notice, setNotice] = useState<{ message: string; error?: boolean }>();
+  const device = useDeviceStorage(counts);
 
   async function run(action: Action, task: () => Promise<string>) {
     if (busy) return;
@@ -120,14 +146,16 @@ export default function SettingsPage() {
       <div className="grid gap-4">
         <AppearanceControls />
         <div className="grid gap-4 md:grid-cols-2">
-          <StorageCard counts={counts} />
-          <section aria-labelledby="backup" className="rounded-3xl bg-card p-5">
+          <StorageCard counts={counts} {...device} />
+          <section aria-labelledby="backup" className="surface rounded-3xl p-5">
             <h2 id="backup" className="text-xl font-semibold tracking-tight">Backup &amp; restore</h2>
             <p className="mt-1 text-sm text-secondary">
               Save bottles, photos, wears and combos in one JSON file. Merging adds missing records and keeps your local edits.
             </p>
             <div className="mt-5 grid gap-2">
               <Button disabled={!!busy} onClick={() => run("export", async () => {
+                // Browser permission prompts must never delay a download.
+                void device.requestPersistence();
                 await downloadBackup();
                 return "Backup prepared. Check your downloads.";
               })}>

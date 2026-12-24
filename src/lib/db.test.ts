@@ -20,7 +20,7 @@ import {
   type LayeringComboInput,
   type WearLogInput,
 } from "./schemas";
-import { initializeStorage, isStoragePersisted, storageStatus } from "./storage";
+import { canRequestPersistence, initializeStorage, isStoragePersisted, requestStoragePersistence, storageStatus } from "./storage";
 
 const bottle: FragranceInput = {
   name: "Aventus",
@@ -234,6 +234,27 @@ it("checks persistence before asking, deduplicates startup and tolerates denied 
   vi.stubGlobal("navigator", undefined);
   expect(await isStoragePersisted()).toBe(false);
   expect(await initializeStorage()).toBe(false);
+});
+
+it("retries a denied startup request and skips another prompt once granted", async () => {
+  const persist = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const persisted = vi.fn().mockResolvedValue(false);
+  vi.stubGlobal("navigator", { storage: { persisted, persist } });
+  expect(canRequestPersistence()).toBe(true);
+  expect(await initializeStorage()).toBe(false);
+  expect(await requestStoragePersistence()).toBe(true);
+  persisted.mockResolvedValue(true);
+  expect(await requestStoragePersistence()).toBe(true);
+  expect(persist).toHaveBeenCalledTimes(2);
+});
+
+it("handles unsupported and blocked storage APIs without throwing", async () => {
+  for (const navigator of [{ storage: {} }, { get storage() { throw new Error("blocked"); } }]) {
+    vi.stubGlobal("navigator", navigator);
+    expect(canRequestPersistence()).toBe(false);
+    expect(await requestStoragePersistence()).toBe(false);
+    expect(await storageStatus()).toEqual({ persisted: false, usage: undefined, quota: undefined });
+  }
 });
 
 it("reports site usage independently of persistence and tolerates missing estimates", async () => {
