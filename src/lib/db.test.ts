@@ -35,7 +35,9 @@ const bottle: FragranceInput = {
   accords: ["fruity"],
 };
 const webp = "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v02aAA=";
+const jpeg = "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AIUAD//Z";
 const photo = new Blob([Buffer.from(webp, "base64")], { type: "image/webp" });
+const jpegPhoto = new Blob([Buffer.from(jpeg, "base64")], { type: "image/jpeg" });
 const note = { date: "2026-03-01", text: "Brighter after resting." };
 
 function wear(fragranceId: string): WearLogInput {
@@ -87,15 +89,21 @@ describe("wardrobe", () => {
     await expect(addMaturationNote(row.id, { ...note, date: "2026-02-29" })).rejects.toThrow();
   });
 
-  it("rejects non-WebP, mislabeled, and oversized photos", async () => {
+  it("stores a JPEG photo and rejects mislabeled or oversized photos", async () => {
+    const row = await createFragrance({ ...bottle, photo: jpegPhoto });
+    expect(row.photo?.type).toBe("image/jpeg");
+    expect(row.photo?.size).toBe(jpegPhoto.size);
     for (const invalid of [
       new Blob(["not a webp"], { type: "image/webp" }),
       new Blob([photo], { type: "image/jpeg" }),
+      new Blob([jpegPhoto], { type: "image/webp" }),
+      new Blob(["not a jpeg"], { type: "image/jpeg" }),
       new Blob([new Uint8Array(MAX_PHOTO_BYTES + 1)], { type: "image/webp" }),
+      new Blob([new Uint8Array(MAX_PHOTO_BYTES + 1)], { type: "image/jpeg" }),
     ]) {
-      await expect(createFragrance({ ...bottle, photo: invalid })).rejects.toThrow();
+      await expect(createFragrance({ ...bottle, name: "Rejected", photo: invalid })).rejects.toThrow();
     }
-    expect(await db.fragrances.count()).toBe(0);
+    expect(await db.fragrances.count()).toBe(1);
   });
 });
 
@@ -186,6 +194,17 @@ describe("backups", () => {
     expect(restored?.photo?.type).toBe("image/webp");
     expect(await restored?.photo?.arrayBuffer()).toEqual(await photo.arrayBuffer());
     expect(JSON.parse(await exportBackup())).toEqual({ ...JSON.parse(json), exportedAt: expect.any(String) });
+  });
+
+  it("round-trips a JPEG bottle photo", async () => {
+    const row = await createFragrance({ ...bottle, photo: jpegPhoto });
+    const json = await exportBackup();
+    expect(JSON.parse(json).fragrances[0].photo.startsWith("data:image/jpeg;base64,")).toBe(true);
+    await resetData();
+    await importBackup(json);
+    const restored = await db.fragrances.get(row.id);
+    expect(restored?.photo?.type).toBe("image/jpeg");
+    expect(await restored?.photo?.arrayBuffer()).toEqual(await jpegPhoto.arrayBuffer());
   });
 
   it("restores a name after skipping or resetting, without undoing local edits or a clear", async () => {

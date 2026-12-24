@@ -11,10 +11,22 @@ import {
   type Fragrance,
 } from "./schemas";
 
-const photoPrefix = "data:image/webp;base64,";
+const photoPrefixes = {
+  "image/webp": "data:image/webp;base64,",
+  "image/jpeg": "data:image/jpeg;base64,",
+} as const;
+const maxPhotoChars = 4 * Math.ceil(MAX_PHOTO_BYTES / 3);
+
+function photoMimeFromUrl(url: string): keyof typeof photoPrefixes | undefined {
+  return (Object.keys(photoPrefixes) as (keyof typeof photoPrefixes)[])
+    .find((type) => url.startsWith(photoPrefixes[type]));
+}
+
 const portableFragrance = fragranceSchema.extend({
-  photo: z.string().startsWith(photoPrefix)
-    .max(photoPrefix.length + 4 * Math.ceil(MAX_PHOTO_BYTES / 3)).optional(),
+  photo: z.string().refine((url) => {
+    const type = photoMimeFromUrl(url);
+    return Boolean(type) && url.length <= photoPrefixes[type!].length + maxPhotoChars;
+  }).optional(),
 });
 
 // Require a self-contained snapshot: a file cannot depend on a particular
@@ -48,15 +60,18 @@ async function encodePhoto(photo: Blob) {
   for (let i = 0; i < bytes.length; i += 8192) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
   }
-  return photoPrefix + btoa(binary);
+  const prefix = photo.type === "image/jpeg" ? photoPrefixes["image/jpeg"] : photoPrefixes["image/webp"];
+  return prefix + btoa(binary);
 }
 
 async function decodePhoto(url: string) {
-  const base64 = url.slice(photoPrefix.length);
+  const type = photoMimeFromUrl(url);
+  if (!type) throw new Error("Invalid backup photo encoding.");
+  const base64 = url.slice(photoPrefixes[type].length);
   const binary = atob(base64);
   if (btoa(binary) !== base64) throw new Error("Invalid backup photo encoding.");
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-  const photo = new Blob([bytes], { type: "image/webp" });
+  const photo = new Blob([bytes], { type });
   await validatePhoto(photo);
   return photo;
 }

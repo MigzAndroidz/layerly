@@ -30,8 +30,9 @@ const occasion = z.enum(OCCASIONS);
 const sprays = z.int().min(1).max(100);
 
 export const photoSchema = z.instanceof(Blob).refine(
-  (photo) => photo.type === "image/webp" && photo.size > 0 && photo.size <= MAX_PHOTO_BYTES,
-  "Choose a WebP image up to 250 KB.",
+  (photo) => (photo.type === "image/webp" || photo.type === "image/jpeg")
+    && photo.size > 0 && photo.size <= MAX_PHOTO_BYTES,
+  "Choose a WebP or JPEG image up to 250 KB.",
 );
 
 // Check the container too: the MIME type on a Blob can be set arbitrarily.
@@ -39,7 +40,14 @@ export const photoSchema = z.instanceof(Blob).refine(
 export async function validatePhoto(photo: Blob) {
   photoSchema.parse(photo);
   const header = await photo.slice(0, 16).arrayBuffer();
-  const text = String.fromCharCode(...new Uint8Array(header));
+  const bytes = new Uint8Array(header);
+  if (photo.type === "image/jpeg") {
+    if (bytes.length < 3 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+      throw new Error("Invalid JPEG image.");
+    }
+    return;
+  }
+  const text = String.fromCharCode(...bytes);
   if (!/^RIFF.{4}WEBPVP8[ LX]$/s.test(text) || new DataView(header).getUint32(4, true) + 8 !== photo.size) {
     throw new Error("Invalid WebP image.");
   }
