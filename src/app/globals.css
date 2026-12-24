@@ -101,11 +101,12 @@
   .toolbar > div { min-height: 2.75rem; }
   .brand-mark {
     width: 1.5rem;
-    aspect-ratio: 1;
+    height: 1.875rem;
     flex: none;
-    mask: url("/mark.svg") center / contain no-repeat;
-    background-color: var(--primary);
+    background: url("/mark.svg") center / contain no-repeat;
   }
+  /* These flacons have dark labels in both themes. */
+  .flacon-label { color-scheme: dark; }
   .brand, .compact-title {
     grid-area: 1 / 1;
     align-self: center;
@@ -283,11 +284,10 @@
   .bottle-art {
     height: clamp(9rem, 30svh, 16rem);
     width: 100%;
-    background: url("/shelf.svg") center / contain no-repeat;
   }
-  :root[data-theme="light"] .bottle-art { filter: invert(1); }
+  :root[data-theme="light"] .bottle-glass { filter: invert(1); }
   @media (prefers-color-scheme: light) {
-    :root[data-theme="system"] .bottle-art { filter: invert(1); }
+    :root[data-theme="system"] .bottle-glass { filter: invert(1); }
   }
   .notice { padding: 3rem 1rem; text-align: center; }
   .notice p { margin: 1rem auto; }

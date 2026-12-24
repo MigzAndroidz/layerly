@@ -92,7 +92,7 @@ function Flacon({ finish, ...props }: { finish: Finish } & ComponentProps<"svg">
         ) : (
           <rect x="-25" y="-21" width="50" height="42" rx="1.5" fill="#151515" stroke="#aaa" strokeWidth=".6"/>
         )}
-        <image href="/mark.svg" x="-12" y="-12" width="24" height="24"/>
+        <image className="flacon-label" href="/mark.svg" x="-12" y="-15" width="24" height="30"/>
       </g>
     </svg>
   );

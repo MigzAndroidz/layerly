@@ -1,5 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white">
-  <rect x="6" y="2" width="18" height="4" rx="2"/>
-  <rect x="3" y="10" width="18" height="4" rx="2"/>
-  <rect y="18" width="18" height="4" rx="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 184" fill="#fafafa">
+  <style>
+    @media (prefers-color-scheme: light) {
+      svg { fill: #0a0a0a }
+      #cap { fill: url(#champagne-on-light) }
+    }
+  </style>
+  <defs>
+    <linearGradient id="champagne">
+      <stop stop-color="#e1c4a3"/>
+      <stop offset=".35" stop-color="#fae4c8"/>
+      <stop offset="1" stop-color="#caab89"/>
+    </linearGradient>
+    <linearGradient id="champagne-on-light">
+      <stop stop-color="#b59673"/>
+      <stop offset=".35" stop-color="#ebd2b1"/>
+      <stop offset="1" stop-color="#ab8c6a"/>
+    </linearGradient>
+  </defs>
+  <path id="cap" d="M33 0H111L89 28H55Z" fill="url(#champagne)"/>
+  <path d="M55 35H89V50H123L144 77H0L21 50H55Z"/>
+  <path d="M0 89L72 103L144 89V130H0Z"/>
+  <path d="M0 142L72 157L144 142V184H0Z"/>
 </svg>

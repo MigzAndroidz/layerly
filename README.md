@@ -28,4 +28,6 @@ Use **Settings → Export Backup** regularly. Keep the plain JSON file private; 
 
 ## Checks
 
+The shared Layered Bottle vector is `public/mark.svg`. After editing it, run `node scripts/icons.mjs` to regenerate the favicon, Apple touch icon and install icons. The full-bleed 512px tile also fits the maskable icon safe zone.
+
 Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`. The build runs Next.js static export followed by Workbox precaching.

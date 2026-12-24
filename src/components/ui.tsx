@@ -162,7 +162,12 @@ type EmptyStateProps = {
 export function EmptyState({ title, description, action, artwork, className }: EmptyStateProps) {
   return (
     <section className={cn("empty-state", className)}>
-      {artwork ?? <div aria-hidden="true" className="bottle-art" />}
+      {artwork ?? (
+        <svg aria-hidden="true" className="bottle-art" viewBox="0 0 340 218">
+          <image className="bottle-glass" href="/shelf.svg" width="340" height="218" />
+          <image href="/mark.svg" x="156" y="111" width="28" height="36" />
+        </svg>
+      )}
       <h2>{title}</h2>
       <p>{description}</p>
       {action && <div className="mt-6">{action}</div>}
