@@ -1,5 +1,5 @@
 import { Download, FileText, ImagePlus, Paperclip, Star, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { compressPhoto } from "@/lib/photo-compressor";
 import { downloadBlob, formatBytes, readAttachment } from "@/lib/media";
@@ -14,16 +14,15 @@ import {
 import { BottleImage } from "./artwork";
 
 function LocalImage({ blob, alt, className }: { blob: Blob; alt: string; className?: string }) {
-  const [url, setUrl] = useState("");
-  useEffect(() => {
-    const next = URL.createObjectURL(blob);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
+  const showPhoto = useCallback((node: HTMLImageElement | null) => {
+    if (!node) return;
+    const url = URL.createObjectURL(blob);
+    node.src = url;
+    return () => URL.revokeObjectURL(url);
   }, [blob]);
-  if (!url) return null;
   // Local object URLs require no Next.js optimization or network requests.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={alt} className={`fragrance-photo object-cover ${className ?? ""}`} />;
+  return <img ref={showPhoto} alt={alt} className={`fragrance-photo object-cover ${className ?? ""}`} />;
 }
 
 export function PhotoViewer({ blob, onClose }: { blob: Blob; onClose: () => void }) {
@@ -106,7 +105,7 @@ export function BottleMediaEditor({
     onBusy(false);
   }
 
-  function useCover(photo: BottlePhoto) {
+  function makeCover(photo: BottlePhoto) {
     const extras = media.photos.filter((item) => item !== photo);
     if (media.photo) extras.unshift({ id: crypto.randomUUID(), blob: media.photo });
     change({ ...media, photo: photo.blob, photos: extras });
@@ -151,7 +150,7 @@ export function BottleMediaEditor({
                 <button type="button" className="block size-16 overflow-hidden rounded-xl bg-pill" aria-label="View photo" onClick={() => setViewing(photo.blob)}>
                   <LocalImage blob={photo.blob} alt="" className="size-full" />
                 </button>
-                <Button variant="ghost" className="mt-1 h-9 w-full px-0 text-[.65rem]" onClick={() => useCover(photo)}>
+                <Button variant="ghost" className="mt-1 h-9 w-full px-0 text-[.65rem]" onClick={() => makeCover(photo)}>
                   <Star size={12} aria-hidden /> Cover
                 </Button>
                 <Button variant="ghost" className="h-8 w-full px-0 text-[.65rem] text-secondary" onClick={() => change({ ...media, photos: media.photos.filter((item) => item !== photo) })}>

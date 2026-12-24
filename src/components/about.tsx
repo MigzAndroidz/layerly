@@ -8,16 +8,16 @@ const documents = [
   {
     title: "Privacy Policy",
     sections: [
-      ["What stays here", "This browser stores your bottles, photos, notes, wear logs and saved combos in IndexedDB. Your optional display name and preferences live in localStorage. Layerly has no account, app backend, tracking or automatic cloud uploads."],
-      ["When you’re online", "Your browser requests static files to load Layerly and check for updates. The host may log normal request details like your IP address and browser type. Layerly doesn’t send your wardrobe or display name with those requests."],
-      ["Backups you control", "Export Backup creates a plain JSON file that includes your photos, notes and display name. You choose where to save or share it. Anyone with the file can read it. Import runs on your device."],
-      ["Deleting your data", "Reset Data removes your wardrobe and name. Clearing site data also removes your preferences. Neither deletes copies you’ve exported."],
+      ["What stays here", "This browser stores your bottles, photos, files, notes, wear logs and saved combos in IndexedDB. Your optional display name and preferences live in localStorage. Layerly has no account, app backend, tracking or automatic cloud uploads."],
+      ["When you’re online", "Your browser requests static files to load Layerly and check for updates. The host may log normal request details like your IP address and browser type. Layerly doesn’t send your wardrobe, photos, files or display name with those requests."],
+      ["Backups you control", "Export Backup creates a plain JSON file that includes your photos, files, notes and display name. You choose where to save or share it. Anyone with the file can read it. Import runs on your device."],
+      ["Deleting your data", "Reset Data removes your wardrobe, photos, files and name. Clearing site data also removes your preferences. Neither deletes copies you’ve exported."],
     ],
   },
   {
     title: "Terms of Use",
     sections: [
-      ["Using Layerly", "Use Layerly to organize your fragrances and record wears. Only add photos and other content you have permission to use."],
+      ["Using Layerly", "Use Layerly to organize your fragrances and record wears. Only add photos, files and other content you have permission to use."],
       ["Fragrance suggestions", "Pairings, spray counts and fill estimates are guides, not guarantees or medical advice. Follow the product instructions and avoid ingredients you’re sensitive to."],
       ["Keeping your records", "Layerly is provided as is. Browser storage can be cleared or lost, and switching devices, browsers or sites won’t transfer your data. There’s no server copy to recover. Export backups regularly and keep them private."],
     ],

@@ -116,7 +116,7 @@ function failure(action: Action, error: unknown) {
     return "Invalid backup. Choose an unmodified Layerly JSON file.";
   }
   if (error instanceof Error && error.name === "QuotaExceededError") return "Not enough space. Free up storage and retry.";
-  return "Couldn’t read this backup. Check the file and its photos. No records were added.";
+  return "Couldn’t read this backup. Check the file and its photos and attachments. No records were added.";
 }
 
 export default function SettingsPage() {
@@ -153,7 +153,7 @@ export default function SettingsPage() {
           <section aria-labelledby="backup" className="surface rounded-3xl p-5">
             <h2 id="backup" className="text-xl font-semibold tracking-tight">Backup &amp; restore</h2>
             <p className="mt-1 text-sm text-secondary">
-              Save bottles, photos, wears, combos and your display name in one JSON file. Merging adds missing records and keeps local edits, including a name you cleared.
+              Save bottles, photos, files, wears, combos and your display name in one JSON file. Merging adds missing records and keeps local edits, including a name you cleared.
             </p>
             <div className="mt-5 grid gap-2">
               <Button disabled={!!busy} onClick={() => run("export", async () => {
@@ -197,7 +197,7 @@ export default function SettingsPage() {
         open={confirm}
         onOpenChange={(open) => { if (!busy) setConfirm(open); }}
         title="Reset all data?"
-        description="This permanently deletes all bottles, photos, maturation notes, wear logs, saved combos and your display name on this device. Your appearance settings stay."
+        description="This permanently deletes all bottles, photos, files, maturation notes, wear logs, saved combos and your display name on this device. Your appearance settings stay."
         footer={
           <div className="flex gap-2">
             <Button variant="secondary" disabled={!!busy} onClick={() => setConfirm(false)}>Cancel</Button>

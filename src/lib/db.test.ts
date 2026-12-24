@@ -20,6 +20,8 @@ import {
   MAX_FILES,
   MAX_PHOTO_BYTES,
   MAX_PHOTOS,
+  type BottleFile,
+  type BottlePhoto,
   type FragranceInput,
   type LayeringComboInput,
   type WearLogInput,
@@ -261,6 +263,34 @@ describe("backups", () => {
     expect(coverOnly?.photo?.type).toBe("image/webp");
     expect(coverOnly?.photos ?? []).toEqual([]);
     expect(coverOnly?.files ?? []).toEqual([]);
+  });
+
+  it("reimports a backup with the maximum photos and files", async () => {
+    const maxPhoto = new Blob([
+      Buffer.from(jpeg, "base64"),
+      new Uint8Array(MAX_PHOTO_BYTES - jpegPhoto.size),
+    ], { type: "image/jpeg" });
+    const maxPdf = new Blob([
+      "%PDF-",
+      new Uint8Array(MAX_FILE_BYTES - 5),
+    ], { type: "application/pdf" });
+    const photos: BottlePhoto[] = Array.from({ length: MAX_PHOTOS - 1 }, () => ({
+      id: crypto.randomUUID(), blob: maxPhoto,
+    }));
+    const files: BottleFile[] = Array.from({ length: MAX_FILES }, (_, index) => ({
+      id: crypto.randomUUID(), name: `file-${index + 1}.pdf`, type: "application/pdf", blob: maxPdf,
+    }));
+    const row = await createFragrance({ ...bottle, photo: maxPhoto, photos, files });
+    const json = await exportBackup();
+    expect(json.length).toBeGreaterThan(MAX_FILE_BYTES * MAX_FILES);
+    await resetData();
+    expect((await importBackup(json)).fragrances).toBe(1);
+    const restored = await db.fragrances.get(row.id);
+    expect(restored?.photo?.size).toBe(MAX_PHOTO_BYTES);
+    expect(restored?.photos).toHaveLength(MAX_PHOTOS - 1);
+    expect(restored?.files).toHaveLength(MAX_FILES);
+    expect(restored?.files?.[0]?.blob.size).toBe(MAX_FILE_BYTES);
+    expect(await restored?.files?.[7]?.blob.arrayBuffer()).toEqual(await maxPdf.arrayBuffer());
   });
 
   it("restores a name after skipping or resetting, without undoing local edits or a clear", async () => {
