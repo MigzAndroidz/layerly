@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Clock3, Moon, Pencil, Plus, SprayCan, Star, Sun } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { WearCharts } from "@/components/charts";
 import { WearSheet } from "@/components/logs/wear-sheet";
 import { formatMl, localMinute, occasionLabels, weatherLabels } from "@/components/logs/wear";
 import { Button, EmptyState, Page, SegmentedControl, Skeleton } from "@/components/ui";
@@ -107,9 +108,9 @@ export default function LogsPage() {
 
   const { logs, bottles } = data;
   const byId = new Map(bottles.map((bottle) => [bottle.id, bottle]));
+  const visibleLogs = logs.filter((log) => filter === "all" || log.period === filter);
   const days = new Map<string, WearLog[]>();
-  for (const log of logs) {
-    if (filter !== "all" && log.period !== filter) continue;
+  for (const log of visibleLogs) {
     const day = localMinute(log.wornAt).slice(0, 10);
     const group = days.get(day);
     if (group) group.push(log);
@@ -137,6 +138,7 @@ export default function LogsPage() {
       ) : (
         <>
           <SegmentedControl label="Filter wears" className="max-w-md" options={filters} value={filter} onChange={setFilter} />
+          {visibleLogs.length > 0 && <WearCharts logs={visibleLogs} bottles={bottles} />}
           {!days.size && (
             <EmptyState
               title={`No ${filter === "SOTD" ? "daytime" : "nighttime"} wears`}

@@ -7,6 +7,7 @@ import { RadioGroup } from "radix-ui";
 import { createContext, useContext, useId, useRef, type ComponentProps, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { Drawer } from "vaul";
+import { TypedText, typedFollowDelay } from "./typed-text";
 
 export function cn(...classes: ClassValue[]) {
   return twMerge(clsx(classes));
@@ -67,7 +68,9 @@ export function Page({ title, titleAction, showWordmark, subtitle, actions, chil
       </header>
       <div className={cn("page-width", className)}>
         <div className={titleAction ? "mt-1 mb-3 flex items-center justify-between gap-2" : "contents"}>
-          <motion.h1 className={cn("page-title", titleAction && "my-0")} style={{ opacity: large }}>{title}</motion.h1>
+          <motion.h1 className={cn("page-title", titleAction && "my-0")} style={{ opacity: large }}>
+            <TypedText text={title} />
+          </motion.h1>
           {titleAction}
         </div>
         {subtitle && <div className="page-subtitle">{subtitle}</div>}
@@ -191,8 +194,8 @@ export function EmptyState({ title, description, action, artwork, className }: E
           <BrandMark x="156" y="111" width="28" height="36" />
         </svg>
       )}
-      <h2>{title}</h2>
-      <p>{description}</p>
+      <h2><TypedText text={title} /></h2>
+      <p>{typeof description === "string" ? <TypedText text={description} delay={typedFollowDelay(title)} /> : description}</p>
       {action && <div className="mt-6">{action}</div>}
     </section>
   );

@@ -9,6 +9,7 @@ import { Button, cn, EmptyState, Page, Skeleton } from "@/components/ui";
 import { BottleImage, StillLife } from "@/components/wardrobe/artwork";
 import { BottleSheet, type Panel } from "@/components/wardrobe/bottle-sheet";
 import { accordFilters, emptyFilters, filterBottles, formatGridFill } from "@/components/wardrobe/collection";
+import { WardrobeChart } from "@/components/charts";
 import { Today } from "@/components/wardrobe/today";
 import { db } from "@/lib/db";
 import type { Fragrance } from "@/lib/schemas";
@@ -95,6 +96,9 @@ export default function WardrobePage() {
       ) : (
         <>
           <Today wardrobe={bottles} weather={weather} />
+          <div className="mt-4">
+            <WardrobeChart bottles={bottles} />
+          </div>
           <div className="mt-4 mb-2 flex items-baseline justify-between gap-2">
             <h2 className="text-2xl font-bold tracking-tight">Wardrobe</h2>
             <span role="status" className="text-sm text-secondary">{visible.length === bottles.length ? count : `${visible.length} of ${count}`}</span>
