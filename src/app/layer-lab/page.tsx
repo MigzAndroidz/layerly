@@ -55,8 +55,8 @@ export default function LayerLabPage() {
         <div role="status" className="space-y-5">
           <span className="sr-only">Loading recipes…</span>
           <Skeleton className="h-12 max-w-sm rounded-full" />
-          <Skeleton className="h-56 rounded-3xl" />
-          <Skeleton className="h-56 rounded-3xl" />
+          <Skeleton className="surface h-56" />
+          <Skeleton className="surface h-56" />
         </div>
       ) : showSaved && !saved.length ? (
         <EmptyState
@@ -74,7 +74,7 @@ export default function LayerLabPage() {
       ) : (
         <>
           {!showSaved && (
-            <div className="mb-7 grid max-w-sm grid-cols-[1.1fr_1fr] gap-2">
+            <div className="mb-5 grid max-w-md grid-cols-[1.1fr_1fr] gap-2">
               <WeatherPill value={weather} />
               <ContextPill label="Occasion" icon={CalendarDays} options={OCCASIONS} labels={occasionLabels} value={occasion} onChange={setOccasion} />
             </div>

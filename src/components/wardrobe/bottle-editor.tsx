@@ -3,7 +3,7 @@ import { CONCENTRATIONS, SEASONS, type BottleFile, type BottlePhoto, type Concen
 import { BottleMediaEditor } from "./bottle-media";
 import { initialFill, readBottleInput } from "./bottle-input";
 
-export const field = "mt-1.5 block min-h-12 w-full min-w-0 rounded-2xl bg-pill px-3 font-normal text-primary placeholder:text-secondary";
+export const field = "field mt-1.5";
 const tagFields = [
   ["accords", "Accords", "Woody, citrus"],
   ["topNotes", "Top notes", "Bergamot, pepper"],
@@ -79,7 +79,7 @@ export function BottleEditor({ bottle, onSave, onCompress, onError }: EditorProp
           Remaining (%)
           <input
             name="remainingPct" type="number" inputMode="decimal" step="any" min="0" max="100" required
-            className="min-h-11 w-24 rounded-xl bg-pill px-2 text-center" value={remaining}
+            className="field min-h-11 w-24 px-2 text-center" value={remaining}
             onChange={(event) => setRemaining(event.target.value)}
           />
         </label>
@@ -123,7 +123,7 @@ export function BottleEditor({ bottle, onSave, onCompress, onError }: EditorProp
         {SEASONS.map((season) => (
           <label key={season} className="cursor-pointer">
             <input type="checkbox" className="peer sr-only" name="seasons" value={season} defaultChecked={bottle?.seasons.includes(season)} />
-            <span className="flex min-h-11 items-center rounded-full bg-pill px-2.5 capitalize peer-checked:bg-primary peer-checked:text-inverse peer-focus-visible:outline">
+            <span className="flex min-h-11 items-center rounded-full border border-hairline bg-pill px-2.5 capitalize peer-checked:border-primary peer-checked:bg-primary peer-checked:text-inverse peer-focus-visible:outline">
               {season}
             </span>
           </label>

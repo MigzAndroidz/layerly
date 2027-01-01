@@ -42,7 +42,7 @@ function AboutAction({ title, icon: Icon, summary, onClick, updateStatus }: {
   return (
     <button
       type="button"
-      className="flex w-full items-start gap-3 rounded-[1.25rem] bg-canvas p-4 text-left transition-colors enabled:active:bg-pill disabled:opacity-100"
+      className="flex w-full items-start gap-3 rounded-[1.15rem] border border-hairline bg-canvas p-4 text-left transition-colors enabled:active:bg-pill disabled:opacity-100"
       aria-label={title}
       aria-describedby={detail}
       aria-haspopup={updateStatus ? undefined : "dialog"}
@@ -73,10 +73,10 @@ export function About() {
   const { status, check, message } = useAppUpdates();
   return (
     <section aria-labelledby="about">
-      <h2 id="about" className="mt-2 mb-2 px-2 text-xs font-semibold tracking-widest text-secondary uppercase">About</h2>
-      <div className="surface rounded-3xl p-4">
-        <div className="flex items-center gap-4 px-2 pt-2 pb-6">
-          <BrandMark className="h-auto w-12 shrink-0" />
+      <h2 id="about" className="mt-1 mb-2 px-2 text-xs font-semibold tracking-widest text-secondary uppercase">About</h2>
+      <div className="surface p-4">
+        <div className="flex items-center gap-3 px-2 pt-1 pb-5">
+          <BrandMark className="h-auto w-10 shrink-0" />
           <div className="min-w-0 text-sm text-secondary">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-xl font-bold tracking-tight text-primary">Layerly</h3>

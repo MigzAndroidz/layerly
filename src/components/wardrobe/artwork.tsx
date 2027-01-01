@@ -145,5 +145,5 @@ export function BottleImage({ bottle }: { bottle: Pick<Fragrance, "photo" | "con
   }
   const finish = concentration === "Parfum" || concentration === "Extrait" ? "onyx"
     : concentration === "EDP" || concentration === "EDT" ? "crystal" : "silver";
-  return <Flacon finish={finish} className="size-full p-2 drop-shadow-lg" />;
+  return <Flacon finish={finish} className="size-full p-2" />;
 }

@@ -49,8 +49,8 @@ function LastWorn({ bottles }: { bottles: Map<string, Fragrance> }) {
         {bottle && (
           <span className="flex grow flex-col gap-1 md:flex-row md:items-center md:gap-3">
             {formatGridFill(bottle.remainingPct)} left
-            <span className="h-1 grow overflow-hidden rounded-full bg-primary/15">
-              <span className="block h-full rounded-full bg-primary" style={{ width: `${bottle.remainingPct}%` }} />
+            <span className="fill-meter grow">
+              <span style={{ width: `${bottle.remainingPct}%` }} />
             </span>
           </span>
         )}
@@ -75,7 +75,7 @@ function Suggestion({ bottles, recipe }: { bottles: Map<string, Fragrance>; reci
       <button
         type="button"
         aria-haspopup="dialog"
-        className="flex min-w-0 items-center gap-1 px-4 py-3 text-left transition hover:bg-pill focus-visible:-outline-offset-4 sm:px-6 sm:py-4"
+        className="flex min-w-0 items-center gap-1 px-4 py-3 text-left transition hover:bg-pill focus-visible:-outline-offset-4 sm:px-6 sm:py-3.5"
         onClick={() => setOpen(true)}
       >
         <span className="grid min-w-0 grow justify-items-start gap-1.5">
@@ -130,7 +130,7 @@ export const Today = memo(function Today({ wardrobe, weather }: { wardrobe: Frag
   const bottles = useMemo(() => new Map(wardrobe.map((bottle) => [bottle.id, bottle])), [wardrobe]);
   const recipe = useMemo(() => recommendLayers(wardrobe, { weather, occasion: "casual" })[0], [wardrobe, weather]);
   return (
-    <section aria-label="Today’s wardrobe" className="surface grid grid-cols-1 overflow-hidden rounded-3xl md:grid-cols-[1.6fr_1fr]">
+    <section aria-label="Today’s wardrobe" className="surface grid grid-cols-1 overflow-hidden md:grid-cols-[1.6fr_1fr]">
       {recipe ? (
         <Suggestion key={recipeKey(recipe)} recipe={recipe} bottles={bottles} />
       ) : (

@@ -58,7 +58,7 @@ function StorageCard({ counts, storage, request, requestPersistence }: { counts?
     : request === "denied" ? "Not granted" : "Best effort";
 
   return (
-    <section aria-labelledby="storage" className="surface rounded-3xl p-5">
+    <section aria-labelledby="storage" className="surface p-5">
       <h2 id="storage" className="text-xl font-semibold tracking-tight">On this device</h2>
       <p className="mt-1 text-sm text-secondary">{counts ?? "Counting records…"}</p>
       {storage ? (
@@ -150,7 +150,7 @@ export default function SettingsPage() {
         <AppearanceControls />
         <div className="grid gap-4 md:grid-cols-2">
           <StorageCard counts={counts} {...device} />
-          <section aria-labelledby="backup" aria-busy={!!busy} className="surface rounded-3xl p-5">
+          <section aria-labelledby="backup" aria-busy={!!busy} className="surface p-5">
             <h2 id="backup" className="text-xl font-semibold tracking-tight">Backup &amp; restore</h2>
             <p className="mt-1 text-sm text-secondary">
               Save bottles, photos, files, wears, combos and your display name in one JSON file. Merging adds missing records and keeps local edits, including a name you cleared.
