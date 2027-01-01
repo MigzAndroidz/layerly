@@ -10,11 +10,13 @@ import type { Fragrance, LayeringComboInput, Weather } from "@/lib/schemas";
 import { BottleImage } from "./artwork";
 import { formatGridFill } from "./collection";
 import { lastWear } from "./last-wear";
+import { streakLabel, streakSummary, wearStreak } from "./wear-streak";
 
 function LastWorn({ bottles }: { bottles: Map<string, Fragrance> }) {
   const [revision, setRevision] = useState(0);
   const latest = useLiveQuery(() => lastWear(), [revision]);
-  const refreshAt = latest?.refreshAt;
+  const streak = useLiveQuery(() => wearStreak(), [revision]);
+  const refreshAt = latest && streak ? Math.min(latest.refreshAt, streak.refreshAt) : undefined;
 
   useEffect(() => {
     if (!refreshAt) return;
@@ -27,9 +29,10 @@ function LastWorn({ bottles }: { bottles: Map<string, Fragrance> }) {
     };
   }, [refreshAt]);
 
-  if (!latest) return <Skeleton className="h-16" />;
+  if (!latest || !streak) return <Skeleton className="h-16" />;
   const { log, day } = latest;
   const bottle = log && bottles.get(log.fragranceId);
+  const emptyStreak = streak.current === 0;
   return (
     <Link
       href="/logs"
@@ -44,6 +47,19 @@ function LastWorn({ bottles }: { bottles: Map<string, Fragrance> }) {
           {log ? bottle?.name ?? "Unknown fragrance" : "Log your first wear"}
         </span>
         {bottle && <span className="hidden truncate text-sm text-secondary md:block">{bottle.brand} · {bottle.concentration}</span>}
+        <span className={cn("mt-1 text-sm", emptyStreak ? "text-secondary" : "font-medium")}>
+          <span aria-hidden>
+            {emptyStreak
+              ? streak.longest === 0 ? "No streak yet" : "No current streak"
+              : streakLabel(streak.current)}
+            {streak.longest > 0 && (
+              <>
+                <span className="font-normal text-secondary"> · Longest {streak.longest} {streak.longest === 1 ? "day" : "days"}</span>
+              </>
+            )}
+          </span>
+          <span className="sr-only">{streakSummary(streak)}</span>
+        </span>
       </span>
       <span className="flex shrink-0 items-center gap-2 text-sm md:w-full">
         {bottle && (
