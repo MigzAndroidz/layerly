@@ -18,7 +18,7 @@ const BottleCard = memo(function BottleCard({ bottle, change }: { bottle: Fragra
   return (
     <button
       type="button"
-      className="surface flex min-w-0 flex-col rounded-3xl p-2 text-left transition hover:bg-pill active:scale-[.98]"
+      className="surface flex min-w-0 flex-col p-2 text-left transition hover:bg-pill active:scale-[.98]"
       onClick={() => change({ view: "details", bottle, open: true })}
     >
       <span className="relative block aspect-[1.4] w-full overflow-hidden rounded-[1.1rem] bg-radial-[at_50%_70%] from-primary/15 to-primary/[.025] sm:aspect-[1.2]">
@@ -36,8 +36,8 @@ const BottleCard = memo(function BottleCard({ bottle, change }: { bottle: Fragra
           {bottle.concentration}
           <span className="text-primary">{formatGridFill(bottle.remainingPct)}<span className="sr-only"> remaining</span></span>
         </span>
-        <span className="mt-2 h-1 overflow-hidden rounded-full bg-primary/15">
-          <span className="block h-full rounded-full bg-primary" style={{ width: `${bottle.remainingPct}%` }} />
+        <span className="fill-meter mt-2">
+          <span style={{ width: `${bottle.remainingPct}%` }} />
         </span>
       </span>
     </button>
@@ -47,8 +47,8 @@ const BottleCard = memo(function BottleCard({ bottle, change }: { bottle: Fragra
 function Filter({ label, active, toggle }: { label: string; active: boolean; toggle: () => void }) {
   return (
     <button type="button" aria-pressed={active} className="shrink-0 rounded-full py-1 focus-visible:-outline-offset-1" onClick={toggle}>
-      <span className={cn("block max-w-52 truncate rounded-full px-4 py-2 text-sm font-medium transition-colors",
-        active ? "bg-primary text-inverse" : "bg-card hover:bg-pill")}>
+      <span className={cn("filter-chip block max-w-52 truncate rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+        active ? "border-primary bg-primary text-inverse" : "border-hairline bg-card hover:bg-pill")}>
         {label}
       </span>
     </button>
@@ -66,7 +66,7 @@ export default function WardrobePage() {
       <Page title="Today" showWordmark subtitle={<Greeting />}>
         <div role="status" className="space-y-4">
           <span className="sr-only">Loading wardrobe…</span>
-          <Skeleton className="h-56 rounded-3xl" />
+          <Skeleton className="surface h-56" />
           <Skeleton className="h-8 w-36" />
           <Skeleton className="h-12" />
         </div>
@@ -83,7 +83,7 @@ export default function WardrobePage() {
       title="Today"
       showWordmark
       subtitle={<Greeting />}
-      titleAction={bottles.length > 0 && <WeatherPill value={weather} caption="Set weather" />}
+      titleAction={bottles.length > 0 && <div className="w-full sm:w-auto sm:min-w-52"><WeatherPill value={weather} caption="Set weather" /></div>}
       actions={bottles.length > 0 && <Button onClick={add}><Plus aria-hidden size={18} /> Add bottle</Button>}
     >
       {!bottles.length ? (
@@ -96,14 +96,14 @@ export default function WardrobePage() {
       ) : (
         <>
           <Today wardrobe={bottles} weather={weather} />
-          <div className="mt-4">
+          <div className="mt-3">
             <WardrobeChart bottles={bottles} />
           </div>
-          <div className="mt-4 mb-2 flex items-baseline justify-between gap-2">
-            <h2 className="text-2xl font-bold tracking-tight">Wardrobe</h2>
+          <div className="mt-5 mb-2 flex items-baseline justify-between gap-2">
+            <h2 className="text-[1.375rem] font-bold tracking-tight">Wardrobe</h2>
             <span role="status" className="text-sm text-secondary">{visible.length === bottles.length ? count : `${visible.length} of ${count}`}</span>
           </div>
-          <div className="surface flex items-center gap-3 rounded-2xl pr-1 pl-4 focus-within:ring-2 focus-within:ring-primary">
+          <div className="surface flex items-center gap-3 rounded-[var(--radius-control)] pr-1 pl-4 focus-within:ring-2 focus-within:ring-primary">
             <Search aria-hidden className="shrink-0 text-secondary" size={19} />
             <input
               type="search"

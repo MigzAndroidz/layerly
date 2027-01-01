@@ -46,7 +46,7 @@ export function RecipeCard({ recipe, bottles, saved, showContext, onOpen }: {
     <button
       type="button"
       aria-haspopup="dialog"
-      className="surface flex w-full min-w-0 flex-col rounded-3xl px-5 pt-4 text-left transition hover:border-muted active:scale-[.985]"
+      className="surface flex w-full min-w-0 flex-col px-5 pt-4 text-left transition hover:border-muted active:scale-[.985]"
       onClick={onOpen}
     >
       <span className="flex w-full items-center justify-between gap-2 text-sm font-medium text-secondary">
@@ -54,7 +54,7 @@ export function RecipeCard({ recipe, bottles, saved, showContext, onOpen }: {
           `${sprayMap.length} layers · ${dose(sprayMap, bottles)}`}
         {saved && <span><Bookmark size={16} fill="currentColor" aria-hidden /><span className="sr-only">Saved</span></span>}
       </span>
-      <span className="my-5 flex w-full flex-1 items-center justify-between gap-3">
+      <span className="my-4 flex w-full flex-1 items-center justify-between gap-3">
         <span className="grid min-w-0 gap-3">
           {sprayMap.map(({ fragranceId }) => {
             const bottle = bottles.get(fragranceId);
@@ -183,7 +183,7 @@ export function RecipeSheet({ open, onClose, recipe, bottles, savedId }: {
     >
       {recipe && (
         <>
-          <div className="surface flex items-center justify-between rounded-3xl px-5 py-2">
+          <div className="surface flex items-center justify-between px-5 py-2">
             <div className="text-sm text-secondary">
               <p className="mb-2 text-lg font-semibold tracking-tight text-primary">{recipe.score}% match</p>
               <p>{weatherLabels[recipe.weather]}</p>

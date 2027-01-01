@@ -132,8 +132,8 @@ function ChartCard({
 }) {
   const heading = useId();
   return (
-    <section className="surface chart-card rounded-3xl p-5" aria-labelledby={heading}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <section className="surface chart-card p-4" aria-labelledby={heading}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 id={heading} className="text-xl font-semibold tracking-tight">{title}</h2>
         {action}
       </div>
@@ -168,7 +168,7 @@ export function BarChart({ slices, label }: { slices: ChartSlice[]; label: strin
 export function LineChart({ slices }: { slices: ChartSlice[] }) {
   const animated = useAnimatedSlices(slices, appearMs);
   const width = 320;
-  const height = 160;
+  const height = 148;
   const pad = { top: 16, right: 12, bottom: 28, left: 28 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;

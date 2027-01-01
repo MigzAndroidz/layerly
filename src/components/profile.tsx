@@ -54,7 +54,7 @@ function NameForm({ initial = "", welcome, done }: { initial?: string; welcome?:
       <label className="grid gap-2 text-sm font-medium">
         Display name (optional)
         <input
-          className="surface h-13 w-full rounded-2xl px-4 font-normal placeholder:text-secondary"
+          className="field h-13"
           placeholder="Your name"
           autoComplete="off"
           maxLength={nameLimit}
@@ -102,7 +102,7 @@ export function ProfileCard() {
   const name = useDisplayName();
   const [open, setOpen] = useState(false);
   return (
-    <section aria-labelledby="profile" className="surface rounded-3xl p-5">
+    <section aria-labelledby="profile" className="surface p-5">
       <h2 id="profile" className="text-xl font-semibold tracking-tight">Profile</h2>
       <button
         className="flex min-h-13 w-full items-center gap-2 text-left"

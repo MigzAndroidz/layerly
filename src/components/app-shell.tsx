@@ -105,6 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </AppUpdates>
         )}
       </main>
+      <div className="tab-scrim" aria-hidden="true" />
       <TabBar />
     </MotionConfig>
   );

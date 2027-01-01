@@ -45,7 +45,7 @@ function Details({
   return (
     <div className="wrap-anywhere">
       <div className="flex items-center gap-4">
-        <div className="h-36 w-28 shrink-0 overflow-hidden rounded-2xl bg-pill">
+        <div className="h-36 w-28 shrink-0 overflow-hidden rounded-2xl border border-hairline bg-pill">
           <BottleImage bottle={bottle} />
         </div>
         <div>
@@ -53,6 +53,9 @@ function Details({
           <h3 className="mt-1 text-xl leading-tight font-semibold tracking-tight">{bottle.name}</h3>
           <p className="mt-2 text-sm text-secondary">{bottle.concentration} · {bottle.volumeMl} mL</p>
           <p className="text-sm">{formatFill(bottle.remainingPct)} remaining</p>
+          <span className="fill-meter mt-2 block w-36">
+            <span style={{ width: `${bottle.remainingPct}%` }} />
+          </span>
           {bottle.isClone && <p className="mt-2 text-sm text-secondary">{bottle.inspiredBy ? `Clone inspired by ${bottle.inspiredBy}` : "Clone"}</p>}
         </div>
       </div>

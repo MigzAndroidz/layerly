@@ -13,9 +13,9 @@ export function ContextPill<T extends string>({ label, caption, icon: Icon, opti
   onChange: (value: T) => void;
 }) {
   return (
-    <label className="relative flex min-h-12 min-w-0 items-center gap-2 rounded-full bg-pill px-3 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 sm:px-4">
+    <label className="relative flex min-h-12 min-w-0 items-center gap-2 rounded-full border border-hairline bg-pill px-3 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 sm:px-4">
       <Icon size={18} className="shrink-0" aria-hidden />
-      <span aria-hidden className="truncate leading-tight">
+      <span aria-hidden className="min-w-0 truncate leading-tight whitespace-nowrap">
         {caption && <span className="block text-xs font-medium text-secondary">{caption}</span>}
         {labels[value]}
       </span>

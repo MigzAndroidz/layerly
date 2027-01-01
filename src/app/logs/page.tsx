@@ -29,7 +29,7 @@ function WearRow({ log, bottle, onEdit }: { log: WearLog; bottle?: Fragrance; on
     log.mlPerSpray !== undefined && `${formatMl(log.deductedMl)} deducted`,
   ].filter(Boolean);
   return (
-    <li className="surface relative min-w-0 rounded-3xl p-5 sm:p-6">
+    <li className="surface relative min-w-0 p-4 sm:p-5">
       <div className="flex items-center gap-2 pr-10 text-sm font-medium">
         <PeriodIcon size={17} aria-hidden />
         {log.period}
@@ -64,7 +64,7 @@ function WearRow({ log, bottle, onEdit }: { log: WearLog; bottle?: Fragrance; on
         type="button"
         aria-haspopup="dialog"
         aria-label={`Edit wear of ${bottle?.name ?? "fragrance"}, ${dateLabel.format(wornAt)} at ${timeLabel.format(wornAt)}`}
-        className="absolute inset-0 rounded-3xl transition-colors hover:bg-primary/5 active:bg-primary/10"
+        className="absolute inset-0 rounded-[var(--radius-card)] transition-colors hover:bg-primary/5 active:bg-primary/10"
         onClick={onEdit}
       >
         <span className="absolute right-4 top-4 grid size-9 place-items-center rounded-full bg-pill text-primary">
@@ -99,8 +99,8 @@ export default function LogsPage() {
           <span className="sr-only">Loading wears…</span>
           <Skeleton className="h-12" />
           <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-48 rounded-3xl" />
-          <Skeleton className="h-48 rounded-3xl" />
+          <Skeleton className="surface h-48" />
+          <Skeleton className="surface h-48" />
         </div>
       </Page>
     );
@@ -137,7 +137,7 @@ export default function LogsPage() {
         />
       ) : (
         <>
-          <SegmentedControl label="Filter wears" className="max-w-md" options={filters} value={filter} onChange={setFilter} />
+          <SegmentedControl label="Filter wears" className="mb-1 max-w-md" options={filters} value={filter} onChange={setFilter} />
           {visibleLogs.length > 0 && <WearCharts logs={visibleLogs} bottles={bottles} />}
           {!days.size && (
             <EmptyState

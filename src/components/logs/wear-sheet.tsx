@@ -13,7 +13,7 @@ import {
 import { formatMl, localMinute, occasionLabels, weatherLabels, wearTimestamp } from "./wear";
 
 const label = "grid min-w-0 gap-2 text-sm font-medium";
-const field = "min-h-12 w-full min-w-0 rounded-2xl border border-hairline bg-pill px-3 font-normal text-primary";
+const field = "field";
 const periods = [
   { value: "SOTD", label: "SOTD · Day" },
   { value: "SOTN", label: "SOTN · Night" },

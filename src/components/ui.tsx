@@ -51,7 +51,7 @@ export function Page({ title, titleAction, showWordmark, subtitle, actions, chil
   return (
     <>
       <title>{`${title} — Layerly`}</title>
-      <header className={cn("toolbar backdrop-blur-xl", titleAction && "bg-canvas")}>
+      <header className="toolbar backdrop-blur-xl">
         <div className="page-width flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <BrandMark className="h-7.5 w-6 shrink-0" />
@@ -67,13 +67,15 @@ export function Page({ title, titleAction, showWordmark, subtitle, actions, chil
         </div>
       </header>
       <div className={cn("page-width", className)}>
-        <div className={titleAction ? "mt-1 mb-3 flex items-center justify-between gap-2" : "contents"}>
-          <motion.h1 className={cn("page-title", titleAction && "my-0")} style={{ opacity: large }}>
-            <TypedText text={title} />
-          </motion.h1>
-          {titleAction}
-        </div>
-        {subtitle && <div className="page-subtitle">{subtitle}</div>}
+        <motion.h1 className="page-title" style={{ opacity: large }}>
+          <TypedText text={title} />
+        </motion.h1>
+        {(subtitle || titleAction) && (
+          <div className="page-lead">
+            {subtitle && <div className="page-subtitle">{subtitle}</div>}
+            {titleAction}
+          </div>
+        )}
         {children}
       </div>
     </>
@@ -213,7 +215,7 @@ export function PageSkeleton() {
       <Skeleton className="h-10 w-44" />
       <Skeleton className="h-12" />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((key) => <Skeleton key={key} className="h-52 rounded-3xl" />)}
+        {[1, 2, 3, 4].map((key) => <Skeleton key={key} className="surface h-52" />)}
       </div>
     </div>
   );
