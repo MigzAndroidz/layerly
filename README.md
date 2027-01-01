@@ -22,7 +22,7 @@ Versions through v0.3.0 don't have these controls. For that first upgrade, save 
 
 ## Today
 
-Open `/` or `/wardrobe` to see your latest wear in local time and your shelf with current fill levels. **Set weather** is a manual preference shared with Layer Lab. It starts at Hot & humid and stays on this device; Layerly never checks your location or a weather service.
+Open `/` or `/wardrobe` to see your latest wear in local time, your current and longest wear streak, and your shelf with current fill levels. A streak is the number of consecutive local calendar days, ending today or yesterday, with at least one logged wear. A missed day resets the current streak to zero; the longest streak is counted from the same wear history. **Set weather** is a manual preference shared with Layer Lab. It starts at Hot & humid and stays on this device; Layerly never checks your location or a weather service.
 
 Choose a display name on first launch or skip it. You can edit or clear it in **Settings → Profile**. The greeting uses your local clock. The name and preferences stay in this browser’s localStorage; no account is created. **Settings → About** includes the offline Privacy Policy and Terms of Use and the version from `package.json`. The first version is recorded silently; a change shows a one-time update notice.
 
